@@ -1274,30 +1274,26 @@ function normalizeData(rawData) {
 
 // ============ INITIALIZATION ============
 window.addEventListener('DOMContentLoaded', function() {
-  // Load data - ALWAYS use built-in SAMPLE_DATA (disable localStorage override)
+  // Clear all localStorage data to prevent stale data issues
+  localStorage.removeItem('rbt_psi_data');
+  localStorage.removeItem('rbt_psi_version');
+  localStorage.removeItem('rbt_psi_filters');
+  localStorage.removeItem('rbt_psi_fx_rate');
+  localStorage.removeItem('rbt_psi_update_time');
+  localStorage.removeItem('rbt_psi_version_history');
+  
+  // Load data - ALWAYS use built-in SAMPLE_DATA
   currentData = normalizeData(SAMPLE_DATA);
   
-  // DISABLED: localStorage data override (causes data to be zeroed out)
-  // var stored = localStorage.getItem('rbt_psi_data');
-  // if (stored) {
-  //   try { 
-  //     var storedData = JSON.parse(stored);
-  //     if (storedData.length > 0) {
-  //       if (storedData[0] && storedData[0].y !== undefined) {
-  //         currentData = decompressData(storedData);
-  //       } else {
-  //         currentData = normalizeData(storedData);
-  //       }
-  //     }
-  //   }
-  //   catch (e) { 
-  //     console.error('localStorage data parsing failed, using built-in data', e);
-  //     currentData = normalizeData(SAMPLE_DATA);
-  //   }
-  // }
-
   initFilters();
-  restoreFilters();
+  
+  // Force reset all filters to "all"
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+  
   // Initialize version display
   // updateVersionDisplay(); // DISABLED: Use hardcoded version v24.0 instead of localStorage
   
@@ -1355,6 +1351,9 @@ window.addEventListener('DOMContentLoaded', function() {
   
   // Load version history
   loadVersionHistory();
+  
+  // CRITICAL: Update dashboard to display data
+  updateDashboard();
 });
 
 // ============ FX RATE UPDATE ============
@@ -1480,34 +1479,13 @@ function saveFilters() {
 }
 
 function restoreFilters() {
-  var saved = localStorage.getItem('rbt_psi_filters');
-  if (!saved) return;
-  try {
-    var s = JSON.parse(saved);
-    if (s.bu) document.getElementById('filterBU').value = s.bu;
-    if (s.category) document.getElementById('filterCategory').value = s.category;
-    if (s.brand) document.getElementById('filterBrand').value = s.brand;
-    if (s.week) document.getElementById('filterWeek').value = s.week;
-    if (s.model) document.getElementById('filterModel').value = s.model;
-    if (s.indicator) { // Bug #5 fix: Restore indicator state
-      currentIndicator = s.indicator;
-      document.getElementById('filterIndicator').value = s.indicator;
-    }
-    if (s.metric) {
-      currentMetric = s.metric;
-      var btns = document.querySelectorAll('[data-metric]');
-      for (var i = 0; i < btns.length; i++) {
-        btns[i].classList.toggle('active', btns[i].getAttribute('data-metric') === currentMetric);
-      }
-    }
-    if (s.currency) {
-      currentCurrency = s.currency;
-      var cbtns = document.querySelectorAll('[data-currency]');
-      for (var i = 0; i < cbtns.length; i++) {
-        cbtns[i].classList.toggle('active', cbtns[i].getAttribute('data-currency') === currentCurrency);
-      }
-    }
-  } catch (e) { console.error('restoreFilters error:', e); }
+  // DISABLED: Restore filters from localStorage (causes mismatch with current data)
+  // Force reset all filters to "all"
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
 }
 
 // ============ CORE FILTER LOGIC ============
