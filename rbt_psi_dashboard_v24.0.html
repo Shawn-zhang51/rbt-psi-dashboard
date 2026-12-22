@@ -1274,30 +1274,27 @@ function normalizeData(rawData) {
 
 // ============ INITIALIZATION ============
 window.addEventListener('DOMContentLoaded', function() {
-  // Load data - prioritize SAMPLE_DATA (built-in data)
+  // Load data - ALWAYS use built-in SAMPLE_DATA (disable localStorage override)
   currentData = normalizeData(SAMPLE_DATA);
   
-  // If localStorage has data, ask user whether to use it
-  var stored = localStorage.getItem('rbt_psi_data');
-  if (stored) {
-    try { 
-      var storedData = JSON.parse(stored);
-      if (storedData.length > 0) {
-        // Check if it is compressed format
-        if (storedData[0] && storedData[0].y !== undefined) {
-          // Compressed format, need to decompress
-          currentData = decompressData(storedData);
-        } else {
-          // Old format, normalize directly
-          currentData = normalizeData(storedData);
-        }
-      }
-    }
-    catch (e) { 
-      console.error('localStorage data parsing failed, using built-in data', e);
-      currentData = normalizeData(SAMPLE_DATA);
-    }
-  }
+  // DISABLED: localStorage data override (causes data to be zeroed out)
+  // var stored = localStorage.getItem('rbt_psi_data');
+  // if (stored) {
+  //   try { 
+  //     var storedData = JSON.parse(stored);
+  //     if (storedData.length > 0) {
+  //       if (storedData[0] && storedData[0].y !== undefined) {
+  //         currentData = decompressData(storedData);
+  //       } else {
+  //         currentData = normalizeData(storedData);
+  //       }
+  //     }
+  //   }
+  //   catch (e) { 
+  //     console.error('localStorage data parsing failed, using built-in data', e);
+  //     currentData = normalizeData(SAMPLE_DATA);
+  //   }
+  // }
 
   initFilters();
   restoreFilters();
