@@ -1301,8 +1301,8 @@ window.addEventListener('DOMContentLoaded', function() {
 
   initFilters();
   restoreFilters();
-  updateDashboard();
-  updateVersionDisplay(); // Display version number on initialization
+  // Initialize version display
+  // updateVersionDisplay(); // DISABLED: Use hardcoded version v24.0 instead of localStorage
   
   // Display data source
   console.log('Data loaded:', currentData.length, 'records');
@@ -1434,8 +1434,8 @@ function resetData() {
     updateDashboard();
     
     // Version number auto-increment
-    incrementVersion();
-    updateVersionDisplay();
+    // incrementVersion();  // DISABLED: Use hardcoded version v24.0
+    // updateVersionDisplay();  // DISABLED: Use hardcoded version v24.0
     
     alert('✓ Data has been reset!');
   }
@@ -2876,8 +2876,8 @@ function confirmUpload() {
   localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
   
   // Version number auto-increment
-  incrementVersion();
-  updateVersionDisplay();
+  // incrementVersion();  // DISABLED: Use hardcoded version v24.0
+  // updateVersionDisplay();  // DISABLED: Use hardcoded version v24.0
   
   // Save version history
   saveVersionHistory(weeksToAdd, weeksToUpdate);
