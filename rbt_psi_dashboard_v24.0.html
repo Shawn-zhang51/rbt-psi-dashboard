@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>RBT PSI Analysis Dashboard v18.0</title>
+<title>RBT PSI Analysis Dashboard v24.0</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -295,7 +295,7 @@ tbody tr:hover { background: #f9fafb; }
 
 <div class="header">
   <div class="header-top">
-    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span> <span class="ver-badge">v23.0</span></h1>
+    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span> <span class="ver-badge">v24.0</span></h1>
     <div class="header-info">
       <div>Data cut at <span id="dataCutWeek">--</span> · Aggregates calculated</div>
       <div class="fx-config">
@@ -996,7 +996,7 @@ function switchLanguage(lang) {
   }
   
   // Header
-  document.querySelector('.header h1').innerHTML = t['dashboard_title'] + ' <span class="fy-badge">FY2026</span> <span class="ver-badge">v23.0</span>';
+  document.querySelector('.header h1').innerHTML = t['dashboard_title'] + ' <span class="fy-badge">FY2026</span> <span class="ver-badge">v24.0</span>';
   document.querySelector('.header-info > div:first-child').innerHTML = t['data_cut_at'] + ' <span id="dataCutWeek">--</span> · ' + t['aggregates_calculated'];
   setText('fxRateInput', ''); // keep as is
   document.querySelector('.fx-config label').textContent = t['exchange_rate'];
