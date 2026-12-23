@@ -1562,11 +1562,11 @@ document.addEventListener('click', function(e) {
 });
 
 function getFilteredData() {
-  var buVal = document.getElementById('filterBU').value;
-  var catVal = document.getElementById('filterCategory').value;
-  var brandVal = document.getElementById('filterBrand').value;
-  var weekVal = document.getElementById('filterWeek').value;
-  var modelSearch = document.getElementById('filterModel').value.trim();
+  var buVal = document.getElementById('filterBU') ? document.getElementById('filterBU').value : 'all';
+  var catVal = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'all';
+  var brandVal = document.getElementById('filterBrand') ? document.getElementById('filterBrand').value : 'all';
+  var weekVal = document.getElementById('filterWeek') ? document.getElementById('filterWeek').value : 'all';
+  var modelSearch = (document.getElementById('filterModel') && document.getElementById('filterModel').value) ? document.getElementById('filterModel').value.trim() : '';
 
   var result = currentData;
 
