@@ -1,0 +1,3378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>RBT PSI Analysis Dashboard v26.0</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; background: #f3f4f6; color: #1f2937; line-height: 1.5; }
+
+.header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 24px 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.header h1 { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.fy-badge { background: #10b981; color: white; padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.ver-badge { font-size: 12px; opacity: 0.6; }
+.header-info { text-align: right; font-size: 13px; opacity: 0.9; }
+.header-info div { margin-bottom: 4px; }
+.subtitle { font-size: 14px; opacity: 0.95; margin-top: 4px; }
+
+.filters { background: white; padding: 14px 32px; border-bottom: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.filter-group { display: flex; flex-direction: column; gap: 3px; }
+.filter-group label { font-size: 11px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.filter-group select, .filter-group input { padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; min-width: 130px; background: white; }
+.filter-group select:focus, .filter-group input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+
+.btn { padding: 7px 14px; border: none; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #3b82f6; color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-success { background: #10b981; color: white; }
+.btn-success:hover { background: #059669; }
+.btn-warning { background: #f59e0b; color: white; }
+.btn-warning:hover { background: #d97706; }
+.btn-reset { background: #ef4444; color: white; }
+.btn-reset:hover { background: #dc2626; }
+
+.metric-toggle { display: flex; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+.metric-toggle button { padding: 7px 12px; border: none; background: white; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+.metric-toggle button.active { background: #3b82f6; color: white; }
+
+.multi-select-dropdown { position: relative; min-width: 180px; }
+.multi-select-trigger { padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; background: white; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
+.multi-select-trigger:hover { border-color: #3b82f6; }
+.dropdown-arrow { font-size: 10px; color: #6b7280; margin-left: 8px; }
+.multi-select-options { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; max-height: 300px; overflow-y: auto; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.multi-select-option { display: flex; align-items: center; padding: 8px 12px; cursor: pointer; transition: background 0.2s; font-size: 13px; }
+.multi-select-option:hover { background: #f3f4f6; }
+.multi-select-option input[type="checkbox"] { margin-right: 8px; cursor: pointer; }
+.multi-select-option span { flex: 1; }
+
+.main { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+.update-time { font-size: 12px; color: #6b7280; margin-bottom: 16px; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: white; border-radius: 8px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid; }
+.kpi-card:nth-child(1) { border-left-color: #7c3aed; }
+.kpi-card:nth-child(2) { border-left-color: #7c3aed; }
+.kpi-card:nth-child(3) { border-left-color: #10b981; }
+.kpi-card:nth-child(4) { border-left-color: #f59e0b; }
+.kpi-label { font-size: 11px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-value { font-size: 30px; font-weight: 700; color: #1f2937; margin: 4px 0; }
+.kpi-sub { font-size: 12px; color: #6b7280; }
+
+.chart-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; }
+.chart-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.chart-hint { font-size: 11px; color: #9ca3af; margin-bottom: 12px; }
+.chart { width: 100%; height: 380px; }
+
+/* ASP × Sales × WOI Analysis Panel */
+.analysis-panel { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; }
+.analysis-header { margin-bottom: 16px; border-bottom: 2px solid #f3f4f6; padding-bottom: 12px; }
+.analysis-title { font-size: 16px; font-weight: 700; color: #1f2937; margin-bottom: 4px; }
+.analysis-subtitle { font-size: 12px; color: #6b7280; }
+.analysis-toggle { display: flex; gap: 8px; margin-left: auto; }
+.toggle-btn { padding: 6px 16px; border: 1px solid #d1d5db; background: white; color: #6b7280; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.toggle-btn:hover { background: #f9fafb; }
+.toggle-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+.analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.analysis-card { background: #f9fafb; border-radius: 6px; padding: 16px; border-left: 3px solid #3b82f6; }
+.analysis-card.wide { grid-column: 1 / -1; }
+.card-title { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #e5e7eb; }
+.metric-row:last-child { border-bottom: none; }
+.metric-label { font-size: 12px; color: #6b7280; }
+.metric-value { font-size: 14px; font-weight: 600; color: #1f2937; }
+.scenario-box { text-align: center; padding: 12px; }
+.scenario-icon { font-size: 36px; margin-bottom: 8px; }
+.scenario-text { font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 4px; }
+.scenario-detail { font-size: 11px; color: #6b7280; line-height: 1.4; }
+.elasticity-value { font-size: 28px; font-weight: 700; color: #3b82f6; text-align: center; margin: 8px 0; }
+.elasticity-label { font-size: 13px; font-weight: 600; color: #1f2937; text-align: center; margin-bottom: 4px; }
+.elasticity-hint { font-size: 11px; color: #6b7280; text-align: center; line-height: 1.4; }
+.recommendation { font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 8px; padding: 10px; background: #dbeafe; border-radius: 4px; border-left: 4px solid #3b82f6; }
+.recommendation-detail { font-size: 12px; color: #6b7280; line-height: 1.5; padding: 8px; background: #f9fafb; border-radius: 4px; }
+
+.table-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.table-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+thead { background: #f9fafb; }
+th { padding: 10px 12px; text-align: left; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; }
+th:first-child { width: 20%; }
+th:nth-child(2), th:nth-child(3) { width: 25%; text-align: right; }
+td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; }
+td:nth-child(2), td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: #f9fafb; }
+
+.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: white; border-radius: 10px; padding: 24px; max-width: 640px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-header { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.modal-body { margin-bottom: 20px; }
+.modal-footer { display: flex; gap: 12px; justify-content: flex-end; }
+
+.alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+.alert-info { background: #dbeafe; color: #1e40af; border-left: 4px solid #3b82f6; }
+.alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid #10b981; }
+.alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid #f59e0b; }
+.alert-error { background: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; }
+
+.file-input-wrapper { position: relative; overflow: hidden; display: inline-block; }
+.file-input-wrapper input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+/* Loading Overlay */
+.loading-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+}
+.loading-overlay.active {
+  display: flex;
+}
+.loading-content {
+  background: white;
+  border-radius: 10px;
+  padding: 32px 48px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e5e7eb;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.loading-text {
+  font-size: 16px;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+/* FX Rate Config */
+.fx-config {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.fx-config input {
+  width: 70px;
+  padding: 4px 8px;
+  border: 1px solid #cbd5e0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.language-selector {
+  margin-left: 16px;
+}
+.language-selector select {
+  padding: 6px 12px;
+  border: 1px solid #cbd5e0;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.language-selector select:hover {
+  border-color: #3b82f6;
+}
+.language-selector select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.fx-config input {
+  width: 80px;
+  padding: 4px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+/* Category Search */
+.category-search-wrapper {
+  position: relative;
+}
+.category-search-input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+}
+.category-search-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+
+/* Version History */
+.version-history {
+  background: white;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.version-history-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.version-history-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
+.version-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 12px;
+}
+.version-item:last-child {
+  border-bottom: none;
+}
+.version-time {
+  color: #6b7280;
+}
+.version-info {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .header { padding: 16px; }
+  .header-top { flex-direction: column; align-items: flex-start; }
+  .header-info { text-align: left; font-size: 11px; }
+  .filters { padding: 12px 16px; flex-direction: column; }
+  .filter-group { width: 100%; }
+  .filter-group select, .filter-group input { width: 100%; min-width: auto; }
+  .main { padding: 16px; }
+  .kpi-row { grid-template-columns: 1fr; gap: 12px; }
+  .chart-container { padding: 16px; }
+  .table-container { overflow-x: auto; }
+  table { font-size: 11px; }
+  th, td { padding: 8px 6px; }
+  .btn { padding: 8px 12px; font-size: 11px; width: 100%; margin-bottom: 8px; }
+  .analysis-panel { padding: 16px; }
+  .analysis-metrics { grid-template-columns: 1fr; }
+  .modal-content { width: 95%; max-width: 95%; margin: 20px auto; }
+}
+
+/* Touch-friendly improvements for mobile */
+@media (hover: none) and (pointer: coarse) {
+  .btn { min-height: 44px; }
+  select, input { min-height: 44px; font-size: 16px; } /* Prevent zoom on iOS */
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span> <span class="ver-badge">v26.0</span></h1>
+    <div class="header-info">
+      <div>Data cut at <span id="dataCutWeek">--</span> · Aggregates calculated</div>
+      <div class="fx-config">
+        <label>Exchange Rate:</label>
+        <span>1 USD =</span>
+        <input type="number" id="fxRateInput" value="90" step="0.1" min="1" onchange="updateFxRate()">
+        <span>₽</span>
+      </div>
+      <div class="language-selector">
+        <select id="languageSelect" onchange="switchLanguage(this.value)">
+          <option value="en">🇬🇧 English</option>
+          <option value="zh">🇨🇳 中文</option>
+          <option value="ru">🇷🇺 Русский</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="subtitle">
+    Purchase (Sell-in) · Sell-out · Inventory |
+    <span id="metaModels">--</span> models ·
+    <span id="metaBU">--</span> BU categories ·
+    <span id="metaBrands">--</span> brands ·
+    W1–W<span id="metaWeeks">--</span>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="filter-group">
+    <label title="Business Unit: MDA(Major Appliances), SDA(Small Appliances), etc.">Business Unit</label>
+    <select id="filterBU"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label title="Category: REF(Refrigerator), REF(BI)(Built-in Refrigerator), WM(Washing Machine), etc.">Category</label>
+    <div class="category-search-wrapper">
+      <input type="text" id="categorySearchInput" class="category-search-input" placeholder="Search category..." oninput="filterCategoryOptions()">
+      <select id="filterCategory"><option value="all">All</option></select>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label title="Brand Name">Brand</label>
+    <select id="filterBrand"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label title="Sales Week">Week</label>
+    <select id="filterWeek"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Model Search</label>
+    <input type="text" id="filterModel" placeholder="Comma or space separated">
+  </div>
+  <div class="filter-group">
+    <label>Indicator Type</label>
+    <div class="multi-select-dropdown" id="indicatorDropdown">
+      <div class="multi-select-trigger" onclick="toggleIndicatorDropdown()">
+        <span id="indicatorDisplay">All Indicators</span>
+        <span class="dropdown-arrow">▼</span>
+      </div>
+      <div class="multi-select-options" id="indicatorOptions" style="display:none;">
+        <label class="multi-select-option">
+          <input type="checkbox" value="all" checked onchange="handleIndicatorSelectAll(this)">
+          <span>All Indicators</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="Midea_Sellout_Qty" onchange="handleIndicatorChange()">
+          <span>Midea Sell-out Qty</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="Midea_Sellout_Amount" onchange="handleIndicatorChange()">
+          <span>Midea Sell-out Amount</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="RBT_Total_Qty" onchange="handleIndicatorChange()">
+          <span>RBT Total Qty</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="RBT_Total_Amount" onchange="handleIndicatorChange()">
+          <span>RBT Total Amount</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="IHS_Market_Qty" onchange="handleIndicatorChange()">
+          <span>IHS Market Qty</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="IHS_Market_Amount" onchange="handleIndicatorChange()">
+          <span>IHS Market Amount</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="Midea_Stock" onchange="handleIndicatorChange()">
+          <span>Midea Stock</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="Display" onchange="handleIndicatorChange()">
+          <span>Display</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="WOI" onchange="handleIndicatorChange()">
+          <span>WOI (Weeks of Inventory)</span>
+        </label>
+        <label class="multi-select-option">
+          <input type="checkbox" value="API" onchange="handleIndicatorChange()">
+          <span>API (Avg Price Index)</span>
+        </label>
+      </div>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>Metric</label>
+    <div class="metric-toggle">
+      <button class="active" data-metric="qty">Qty</button>
+      <button data-metric="amount">Amount</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>Currency</label>
+    <div class="metric-toggle">
+      <button class="active" data-currency="RUB">₽ RUB</button>
+      <button data-currency="USD">$ USD</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-reset" onclick="resetFilters()">Reset filters</button>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-warning" onclick="resetData()" title="Clear cached data and restore built-in sample data">🔄 Reset Data</button>
+    <button class="btn btn-success" onclick="exportData()" title="Export Current Data to Excel">📥 Export Data</button>
+    <div class="file-input-wrapper">
+      <button class="btn btn-primary">📤 Upload Excel</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-warning" onclick="restoreSampleData()">Restore Sample Data</button>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-primary" onclick="exportData()">Export Current Data</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="version-history">
+    <div class="version-history-title">
+      <span>📊</span>
+      <span>Data Update History</span>
+    </div>
+    <div class="version-history-list" id="versionHistoryList">
+      <div style="color: #9ca3af; font-size: 12px;" id="noUpdateRecords">No update records</div>
+    </div>
+  </div>
+
+  <div class="update-time" id="updateTimeSection">
+    <span id="updateTimeLabel">Data Updated:</span> <span id="updateTime">--</span> · <span id="dataRowsLabel">Data Rows:</span> <span id="dataRows">--</span> · <span id="currentFilterLabel">Current Filter:</span> <span id="filteredCount">--</span>
+  </div>
+
+  <div class="kpi-row">
+    <!-- Sell-in KPI hidden: no historical stock data to calculate -->
+    <div class="kpi-card" style="display:none;">
+      <div class="kpi-label">Sell-in (selected weeks)</div>
+      <div class="kpi-value" id="kpiSellin">--</div>
+      <div class="kpi-sub" id="kpiSellinSub">--</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-out Fact</div>
+      <div class="kpi-value" id="kpiSellout">--</div>
+      <div class="kpi-sub" id="kpiSelloutSub">--</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-out Amount</div>
+      <div class="kpi-value" id="kpiAmount">--</div>
+      <div class="kpi-sub" id="kpiAmountSub">--</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Closing Stock / WOI</div>
+      <div class="kpi-value" id="kpiStock">--</div>
+      <div class="kpi-sub" id="kpiStockSub">--</div>
+    </div>
+  </div>
+
+  <div class="chart-container">
+    <div class="chart-title">
+      <span id="chartTitleText">Monthly Sell-out: Fact & ASP</span>
+      <span id="monthFilterBadge" style="display:none;background:#3b82f6;color:white;padding:2px 8px;border-radius:4px;font-size:12px;margin-left:8px;">
+        Filtered: <span id="monthFilterValue"></span>Month
+        <span onclick="clearMonthFilter()" style="cursor:pointer;margin-left:4px;font-weight:bold;">×</span>
+      </span>
+      <span style="float:right;">
+        <button id="chartMonthlyBtn" onclick="switchChartMode('monthly')" style="padding:4px 12px;border:1px solid #3b82f6;background:#3b82f6;color:white;border-radius:4px;cursor:pointer;font-size:12px;">Monthly</button>
+        <button id="chartWeeklyBtn" onclick="switchChartMode('weekly')" style="padding:4px 12px;border:1px solid #3b82f6;background:white;color:#3b82f6;border-radius:4px;cursor:pointer;font-size:12px;margin-left:4px;">Weekly</button>
+      </span>
+    </div>
+    <div class="chart-hint">Bar Chart = Sell-out Fact; Line = ASP (Right Axis) · Click bar to filter month</div>
+    <div id="chart" class="chart"></div>
+  </div>
+
+  <!-- ASP × Sales × WOI 3D Analysis Panel -->
+  <div class="analysis-panel" id="analysisPanel" style="display:none;">
+    <div class="analysis-header">
+      <div class="analysis-title" id="analysisTitleEl">📊 ASP × Sales × WOI 3D Analysis</div>
+      <div class="analysis-subtitle" id="analysisSubtitleEl">Integrated pricing strategy diagnosis</div>
+      <div class="analysis-toggle">
+        <button class="toggle-btn active" id="monthlyToggle" onclick="switchAnalysisMode('monthly')">Monthly</button>
+        <button class="toggle-btn" id="weeklyToggle" onclick="switchAnalysisMode('weekly')">Weekly</button>
+      </div>
+    </div>
+    
+    <div class="analysis-grid">
+      <!-- Key Metrics -->
+      <div class="analysis-card">
+        <div class="card-title">Key Metrics</div>
+        <div class="metric-row">
+          <span class="metric-label">Current ASP:</span>
+          <span class="metric-value" id="currentASP">--</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">ASP Change:</span>
+          <span class="metric-value" id="aspChange">--</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Sales Volume:</span>
+          <span class="metric-value" id="salesVolume">--</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Sales Change:</span>
+          <span class="metric-value" id="salesChange">--</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Current WOI:</span>
+          <span class="metric-value" id="currentWOI">--</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Total Revenue:</span>
+          <span class="metric-value" id="totalRevenue">--</span>
+        </div>
+      </div>
+
+      <!-- Scenario Diagnosis -->
+      <div class="analysis-card">
+        <div class="card-title">Scenario Diagnosis</div>
+        <div class="scenario-box" id="scenarioBox">
+          <div class="scenario-icon" id="scenarioIcon">--</div>
+          <div class="scenario-text" id="scenarioText">--</div>
+          <div class="scenario-detail" id="scenarioDetail">--</div>
+        </div>
+      </div>
+
+      <!-- Price Elasticity -->
+      <div class="analysis-card">
+        <div class="card-title">Price Elasticity</div>
+        <div class="elasticity-value" id="elasticityValue">--</div>
+        <div class="elasticity-label" id="elasticityLabel">--</div>
+        <div class="elasticity-hint" id="elasticityHint">--</div>
+      </div>
+
+      <!-- Action Recommendation -->
+      <div class="analysis-card wide">
+        <div class="card-title">💡 Action Recommendation</div>
+        <div class="recommendation" id="recommendation">--</div>
+        <div class="recommendation-detail" id="recommendationDetail">--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <div class="table-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="tableTitleText">Monthly Detail</span>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-sm" id="btnMonthly" onclick="switchTableView('monthly')" style="padding:4px 12px;font-size:12px;background:#3b82f6;color:white;">Monthly</button>
+        <button class="btn btn-sm" id="btnWeekly" onclick="switchTableView('weekly')" style="padding:4px 12px;font-size:12px;">Weekly</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Midea Sell-out (qty)</th>
+          <th>Midea ASP</th>
+          <th>RBT Channel Qty</th>
+          <th>RBT Channel ASP</th>
+          <th>Midea API</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:40px;">No data available</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal" id="uploadModal">
+  <div class="modal-content">
+    <div class="modal-header">Data Preview</div>
+    <div class="modal-body" id="uploadPreview"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmUpload()">Confirm Upload</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-content">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loadingText">Processing data...</div>
+  </div>
+</div>
+
+<script>
+// ============ EMBEDDED SAMPLE DATA ============
+const SAMPLE_DATA = [
+  {
+    "Week": "W50",
+    "Model": "REF",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 515.0,
+    "Midea_Sellout_Amt": 99.93071821954538,
+    "Midea_ASP": 0.19404022955251532,
+    "Midea_Stock_Qty": 5026.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.16591494845360824,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "LAD",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 602.0,
+    "Midea_Sellout_Amt": 109.43920286193148,
+    "Midea_ASP": 0.18179269578393933,
+    "Midea_Stock_Qty": 4908.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.12929553264604812,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "FS Cooker",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 180.0,
+    "Midea_Sellout_Amt": 110.26000116559085,
+    "Midea_ASP": 0.6125555620310603,
+    "Midea_Stock_Qty": 1723.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.12162162162162163,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "DWS",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 107.0,
+    "Midea_Sellout_Amt": 125.475495632995,
+    "Midea_ASP": 1.1726681834859347,
+    "Midea_Stock_Qty": 1908.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.08307453416149069,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "OVEN",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 93.0,
+    "Midea_Sellout_Amt": 104.37838753169231,
+    "Midea_ASP": 1.1223482530289497,
+    "Midea_Stock_Qty": 1578.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.06409372846312887,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "BI MWO",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 28.0,
+    "Midea_Sellout_Amt": 101.57713972835998,
+    "Midea_ASP": 3.6277549902985706,
+    "Midea_Stock_Qty": 784.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.07954545454545454,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Electric Hob",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 90.0,
+    "Midea_Sellout_Amt": 113.04499887306861,
+    "Midea_ASP": 1.2560555430340956,
+    "Midea_Stock_Qty": 2129.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.09155645981688708,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Gas Hob",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 59.0,
+    "Midea_Sellout_Amt": 95.75254237288135,
+    "Midea_ASP": 1.622924446997989,
+    "Midea_Stock_Qty": 967.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.09816971713810316,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Cooker Hood",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 46.0,
+    "Midea_Sellout_Amt": 132.99630786491326,
+    "Midea_ASP": 2.8912240840198535,
+    "Midea_Stock_Qty": 1424.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.0333091962346126,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "total MDA",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 1720.0,
+    "Midea_Sellout_Amt": 0,
+    "Midea_ASP": 0.0,
+    "Midea_Stock_Qty": 20447.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "SDA",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 0,
+    "Midea_Sellout_Amt": 0,
+    "Midea_ASP": 0,
+    "Midea_Stock_Qty": 0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "W50",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 0,
+    "Midea_Sellout_Amt": 0,
+    "Midea_ASP": 0,
+    "Midea_Stock_Qty": 0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "FS MWO",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 562.0,
+    "Midea_Sellout_Amt": 114.48982416724836,
+    "Midea_ASP": 0.20371854834029957,
+    "Midea_Stock_Qty": 2812.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.133112269066793,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "VC all",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 113.0,
+    "Midea_Sellout_Amt": 133.5872561432838,
+    "Midea_ASP": 1.1821881074626885,
+    "Midea_Stock_Qty": 1295.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.048208191126279866,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Air Fryer",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 170.0,
+    "Midea_Sellout_Amt": 37.73717760744431,
+    "Midea_ASP": 0.22198339769084888,
+    "Midea_Stock_Qty": 677.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.22020725388601037,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Multicooker",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 72.0,
+    "Midea_Sellout_Amt": 91.01278759773574,
+    "Midea_ASP": 1.2640664944129965,
+    "Midea_Stock_Qty": 688.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.25622775800711745,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Kettle",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 473.0,
+    "Midea_Sellout_Amt": 85.54881972863467,
+    "Midea_ASP": 0.18086431232269487,
+    "Midea_Stock_Qty": 4556.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.1569863923000332,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Induction Cooker",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 5.0,
+    "Midea_Sellout_Amt": 59.36398991480315,
+    "Midea_ASP": 11.87279798296063,
+    "Midea_Stock_Qty": 88.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.016339869281045753,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Multi Cooker (Rice Cooker)",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 105.0,
+    "Midea_Sellout_Amt": 95.56451612903226,
+    "Midea_ASP": 0.9101382488479263,
+    "Midea_Stock_Qty": 3564.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.0248,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "Pressure Cooker",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 0.0,
+    "Midea_Sellout_Amt": 0.0,
+    "Midea_ASP": 0,
+    "Midea_Stock_Qty": 3.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0.0,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  },
+  {
+    "Week": "W50",
+    "Model": "total SDA",
+    "BU Category": "MDA",
+    "Brand": "Midea",
+    "Midea_Sellout_Qty": 1500.0,
+    "Midea_Sellout_Amt": 0,
+    "Midea_ASP": 0.0,
+    "Midea_Stock_Qty": 13683.0,
+    "Midea_WOI": 0,
+    "IHS_Market_Qty": 0,
+    "IHS_Market_Amt": 0,
+    "RBT_Total_Qty": 0,
+    "RBT_Total_Amt": 0,
+    "RBT_ASP": 0
+  }
+];
+
+// ============ GLOBAL STATE ============
+let currentData = [];
+let currentMetric = 'qty';
+let currentCurrency = 'RUB';
+let currentIndicator = 'Midea_Sellout_Qty'; // Bug #7 fix: Set reasonable default value
+let tableViewMode = 'monthly'; // 'monthly' or 'weekly'
+let chartViewMode = 'monthly'; // 'monthly' or 'weekly' for chart
+let selectedMonth = null;
+let chart = null;
+let FX_RATE = 90;
+let currentLang = 'en';
+let analysisMode = 'monthly'; // 'monthly' or 'weekly'
+let weeklyData = []; // Store weekly aggregated data
+
+// ============ I18N TRANSLATION DICTIONARY ============
+const i18n = {
+  en: {
+    // Header
+    'dashboard_title': 'RBT PSI Analysis Dashboard',
+    'data_cut_at': 'Data cut at',
+    'aggregates_calculated': 'Summary Calculated',
+    'exchange_rate': 'Exchange Rate:',
+    'subtitle_prefix': 'Channel Sell-in · Actual Sell-out · Inventory |',
+    'models': 'models',
+    'bu_categories': 'BU categories',
+    'brands': 'brands',
+    // Filters
+    'business_unit': 'Business Unit',
+    'category': 'Category',
+    'brand': 'Brand',
+    'week': 'Week',
+    'model_search': 'Model Search',
+    'indicator_type': 'Indicator Type',
+    'all': 'All',
+    'all_indicators': 'All Indicators',
+    'midea_sellout_qty': 'Midea Sell-out Qty',
+    'midea_sellout_amount': 'Midea Sell-out Amount',
+    'rbt_total_qty': 'RBT Total Qty',
+    'rbt_total_amount': 'RBT Total Amount',
+    'ihs_market_qty': 'IHS Market Qty',
+    'ihs_market_amount': 'IHS Market Amount',
+    'midea_stock': 'Midea Stock',
+    'display': 'Display',
+    'woi_full': 'WOI (Weeks of Inventory)',
+    'api_full': 'API (Avg Price Index)',
+    'metric': 'Metric',
+    'qty': 'Qty',
+    'amount': 'Amount',
+    'currency': 'Currency',
+    'reset_filters': 'Reset filters',
+    'reset_data': '🔄 Reset Data',
+    'export_data': '📥 Export Data',
+    'upload_excel': '📤 Upload Excel',
+    'restore_sample': 'Restore Sample Data',
+    'export_current': 'Export Current Data',
+    'search_category': 'Search category...',
+    'comma_space': 'Comma or space separated',
+    // Tooltips
+    'tip_bu': 'Business Unit: MDA(Major Appliances), SDA(Small Appliances), etc.',
+    'tip_category': 'Category: REF(Refrigerator), REF(BI)(Built-in Refrigerator), WM(Washing Machine), etc.',
+    'tip_brand': 'Brand Name',
+    'tip_week': 'Sales Week',
+    'tip_reset': 'Clear cached data and restore built-in sample data',
+    'tip_export': 'Export Current Data to Excel',
+    // Main
+    'data_update_history': 'Data Update History',
+    'no_update_records': 'No update records',
+    'data_updated': 'Data Updated:',
+    'data_rows': 'Data Rows:',
+    'current_filter': 'Current Filter:',
+    'records': 'records',
+    // KPI
+    'sellin_label': 'Channel Sell-in (selected weeks)',
+    'sellout_label': 'Actual Sell-out',
+    'sellout_amount_label': 'Sell-out Amount',
+    'stock_woi_label': 'Closing Stock / WOI',
+    'units': 'units',
+    'weeks': 'weeks',
+    'plan': 'Plan',
+    'achievement': 'Achievement',
+    'at': 'at',
+    // Chart
+    'chart_title': 'Monthly Sell-out: Actual & ASP',
+    'filtered': 'Filtered:',
+    'month': 'Month',
+    'chart_hint': 'Bar Chart = Actual Sell-out; Line = ASP (Right Axis) · Click bar to filter month',
+    // Analysis Panel
+    'analysis_title': '📊 ASP × Sales × WOI 3D Analysis',
+    'analysis_subtitle': 'Integrated pricing strategy diagnosis',
+    'key_metrics': 'Key Metrics',
+    'current_asp': 'Current ASP:',
+    'asp_change': 'ASP Change:',
+    'sales_volume': 'Sales Volume:',
+    'sales_change': 'Sales Change:',
+    'current_woi': 'Current WOI:',
+    'total_revenue': 'Total Revenue:',
+    'scenario_diagnosis': 'Scenario Diagnosis',
+    'price_elasticity': 'Price Elasticity',
+    'action_recommendation': '💡 Action Recommendation',
+    // Table
+    'monthly_detail': 'Monthly Detail',
+    'weekly_detail': 'Weekly Detail',
+    'monthly': 'Monthly',
+    'weekly': 'Weekly',
+    'period': 'Period',
+    'sellout_fact_qty': 'Actual Sell-out (qty)',
+    'asp_col': 'ASP',
+    'midea_sellout_qty_col': 'Midea Sell-out (qty)',
+    'midea_asp_col': 'Midea ASP',
+    'rbt_channel_qty_col': 'RBT Channel Qty',
+    'rbt_channel_asp_col': 'RBT Channel ASP',
+    'midea_api_col': 'Midea API',
+    'no_data': 'No data available',
+    'no_matching': 'No matching data',
+    // Modal
+    'data_preview': 'Data Preview',
+    'cancel': 'Cancel',
+    'confirm_upload': 'Confirm Upload',
+    'processing': 'Processing data...',
+    'parsing_file': 'Parsing file...',
+    // Elasticity
+    'high_elasticity': 'High Elasticity',
+    'moderate_elasticity': 'Moderate Elasticity',
+    'low_elasticity': 'Low Elasticity',
+    'inelastic': 'Inelastic',
+    'high_elasticity_hint': 'Demand is very sensitive to price changes. Small price adjustments can significantly impact sales volume.',
+    'moderate_elasticity_hint': 'Demand responds reasonably to price changes. Price strategy is effective.',
+    'low_elasticity_hint': 'Demand is not very sensitive to price. Consider other factors like product features or branding.',
+    'inelastic_hint': 'Price changes have minimal impact on demand. Focus on non-price competition.',
+    // WOI
+    'woi_warning': '(Insufficient data: less than 4 weeks, WOI may be inaccurate)',
+    'insufficient_weeks': 'weeks'
+  },
+  zh: {
+    // Header
+    'dashboard_title': 'RBT PSI 分析仪表板',
+    'data_cut_at': '数据截止',
+    'aggregates_calculated': '已计算汇总',
+    'exchange_rate': '汇率配置:',
+    'subtitle_prefix': '渠道进货 · 销售实绩 · 库存 |',
+    'models': '个型号',
+    'bu_categories': '个业务单元',
+    'brands': '个品牌',
+    // Filters
+    'business_unit': '业务单元',
+    'category': '产品品类',
+    'brand': '品牌',
+    'week': '周次',
+    'model_search': '型号搜索',
+    'indicator_type': '指标类型',
+    'all': '全部',
+    'all_indicators': '全部指标',
+    'midea_sellout_qty': '美的销量',
+    'midea_sellout_amount': '美的金额',
+    'rbt_total_qty': 'RBT 渠道总量',
+    'rbt_total_amount': 'RBT 渠道总金额',
+    'ihs_market_qty': 'IHS 市场销量',
+    'ihs_market_amount': 'IHS 市场总金额',
+    'midea_stock': '美的库存',
+    'display': '陈列量',
+    'woi_full': '库存可销周数',
+    'api_full': '价格指数',
+    'metric': '指标',
+    'qty': '数量',
+    'amount': '金额',
+    'currency': '货币',
+    'reset_filters': '重置筛选',
+    'reset_data': '🔄 重置数据',
+    'export_data': '📥 导出数据',
+    'upload_excel': '📤 上传Excel',
+    'restore_sample': '恢复示例数据',
+    'export_current': '导出当前数据',
+    'search_category': '搜索品类...',
+    'comma_space': '逗号或空格分隔',
+    // Tooltips
+    'tip_bu': '业务单元：MDA(大家电)、SDA(小家电)等',
+    'tip_category': '产品品类：REF(冰箱)、REF(BI)(嵌入式冰箱)、WM(洗衣机)等',
+    'tip_brand': '品牌名称',
+    'tip_week': '销售周次',
+    'tip_reset': '清除缓存数据，恢复内置示例数据',
+    'tip_export': '导出当前数据为Excel',
+    // Main
+    'data_update_history': '数据更新历史',
+    'no_update_records': '暂无更新记录',
+    'data_updated': '数据更新时间:',
+    'data_rows': '数据行数:',
+    'current_filter': '当前筛选:',
+    'records': '条',
+    // KPI
+    'sellin_label': '渠道进货 (选定周)',
+    'sellout_label': '销售实绩',
+    'sellout_amount_label': '销售金额',
+    'stock_woi_label': '期末库存 / WOI',
+    'units': '台',
+    'weeks': '周',
+    'plan': '计划',
+    'achievement': '达成率',
+    'at': '在',
+    // Chart
+    'chart_title': '月度销售: 实绩 & ASP',
+    'filtered': '已筛选:',
+    'month': '月',
+    'chart_hint': '柱状图 = 销售实绩; 折线 = ASP (右轴) · 点击柱状图可筛选该月份',
+    // Analysis Panel
+    'analysis_title': '📊 ASP × 销量 × WOI 三维分析',
+    'analysis_subtitle': '综合定价策略诊断',
+    'key_metrics': '关键指标',
+    'current_asp': '当前ASP:',
+    'asp_change': 'ASP变化:',
+    'sales_volume': '销量:',
+    'sales_change': '销量变化:',
+    'current_woi': '当前WOI:',
+    'total_revenue': '总收入:',
+    'scenario_diagnosis': '场景诊断',
+    'price_elasticity': '价格弹性',
+    'action_recommendation': '💡 行动建议',
+    // Table
+    'monthly_detail': '月度明细',
+    'weekly_detail': '周度明细',
+    'monthly': '月度',
+    'weekly': '周度',
+    'period': '期间',
+    'sellout_fact_qty': '销售实绩 (数量)',
+    'asp_col': 'ASP',
+    'midea_sellout_qty_col': '美的销量',
+    'midea_asp_col': '美的ASP',
+    'rbt_channel_qty_col': 'RBT渠道销量',
+    'rbt_channel_asp_col': 'RBT渠道ASP',
+    'midea_api_col': '美的API',
+    'no_data': '暂无数据',
+    'no_matching': '无匹配数据',
+    // Modal
+    'data_preview': '数据预览',
+    'cancel': '取消',
+    'confirm_upload': '确认上传',
+    'processing': '正在处理数据...',
+    'parsing_file': '正在解析文件...',
+    // Elasticity
+    'high_elasticity': '高弹性',
+    'moderate_elasticity': '中等弹性',
+    'low_elasticity': '低弹性',
+    'inelastic': '无弹性',
+    'high_elasticity_hint': '需求对价格变化非常敏感。小幅价格调整即可显著影响销量。',
+    'moderate_elasticity_hint': '需求对价格变化有合理响应。价格策略有效。',
+    'low_elasticity_hint': '需求对价格不太敏感。考虑产品功能或品牌等其他因素。',
+    'inelastic_hint': '价格变化对需求影响极小。聚焦非价格竞争。',
+    // WOI
+    'woi_warning': '(数据不足4周，WOI可能不准确)',
+    'insufficient_weeks': '周'
+  },
+  ru: {
+    // Header
+    'dashboard_title': 'RBT PSI Аналитическая Панель',
+    'data_cut_at': 'Данные на',
+    'aggregates_calculated': 'Сводные данные рассчитаны',
+    'exchange_rate': 'Обменный курс:',
+    'subtitle_prefix': 'Поступления в канал · Реальные продажи · Запасы |',
+    'models': 'моделей',
+    'bu_categories': 'категорий BU',
+    'brands': 'брендов',
+    // Filters
+    'business_unit': 'Бизнес-юнит',
+    'category': 'Категория',
+    'brand': 'Бренд',
+    'week': 'Неделя',
+    'model_search': 'Поиск модели',
+    'indicator_type': 'Тип показателя',
+    'all': 'Все',
+    'all_indicators': 'Все показатели',
+    'midea_sellout_qty': 'Midea Продажи (шт)',
+    'midea_sellout_amount': 'Midea Продажи (сумма)',
+    'rbt_total_qty': 'RBT Общий объём (шт)',
+    'rbt_total_amount': 'RBT Общий объём (сумма)',
+    'ihs_market_qty': 'IHS Рынок (шт)',
+    'ihs_market_amount': 'IHS Рынок (сумма)',
+    'midea_stock': 'Midea Запасы',
+    'display': 'Выкладка товара',
+    'woi_full': 'Оборачиваемость запасов в неделях',
+    'api_full': 'Индекс средней цены',
+    'metric': 'Показатель',
+    'qty': 'Кол-во',
+    'amount': 'Сумма',
+    'currency': 'Валюта',
+    'reset_filters': 'Сбросить фильтры',
+    'reset_data': '🔄 Сбросить данные',
+    'export_data': '📥 Экспорт данных',
+    'upload_excel': '📤 Загрузить Excel',
+    'restore_sample': 'Восстановить пример',
+    'export_current': 'Экспорт текущих данных',
+    'search_category': 'Поиск категории...',
+    'comma_space': 'Через запятую или пробел',
+    // Tooltips
+    'tip_bu': 'Бизнес-юнит: MDA(Крупная бытовая техника), SDA(Мелкая бытовая техника) и т.д.',
+    'tip_category': 'Категория: REF(Холодильник), REF(BI)(Встроенный холодильник), WM(Стиральная машина) и т.д.',
+    'tip_brand': 'Название бренда',
+    'tip_week': 'Неделя продаж',
+    'tip_reset': 'Очистить кэш и восстановить встроенные примеры данных',
+    'tip_export': 'Экспортировать текущие данные в Excel',
+    // Main
+    'data_update_history': 'История обновлений данных',
+    'no_update_records': 'Нет записей об обновлениях',
+    'data_updated': 'Обновлено:',
+    'data_rows': 'Строк данных:',
+    'current_filter': 'Текущий фильтр:',
+    'records': 'записей',
+    // KPI
+    'sellin_label': 'Поступления в канал (выбранные недели)',
+    'sellout_label': 'Реальные продажи',
+    'sellout_amount_label': 'Сумма продаж',
+    'stock_woi_label': 'Конечные запасы / WOI',
+    'units': 'шт',
+    'weeks': 'недель',
+    'plan': 'План',
+    'achievement': 'Выполнение',
+    'at': 'на',
+    // Chart
+    'chart_title': 'Ежемесячные продажи: Реальные & ASP',
+    'filtered': 'Отфильтровано:',
+    'month': 'Месяц',
+    'chart_hint': 'Столбцы = Реальные продажи; Линия = ASP (правая ось) · Нажмите на столбец для фильтрации',
+    // Analysis Panel
+    'analysis_title': '📊 ASP × Продажи × WOI 3D Анализ',
+    'analysis_subtitle': 'Комплексная диагностика ценовой стратегии',
+    'key_metrics': 'Ключевые показатели',
+    'current_asp': 'Текущий ASP:',
+    'asp_change': 'Изменение ASP:',
+    'sales_volume': 'Объём продаж:',
+    'sales_change': 'Изменение продаж:',
+    'current_woi': 'Текущий WOI:',
+    'total_revenue': 'Общая выручка:',
+    'scenario_diagnosis': 'Диагностика сценария',
+    'price_elasticity': 'Ценовая эластичность',
+    'action_recommendation': '💡 Рекомендации',
+    // Table
+    'monthly_detail': 'Ежемесячная детализация',
+    'weekly_detail': 'Еженедельная детализация',
+    'monthly': 'Месяц',
+    'weekly': 'Неделя',
+    'period': 'Период',
+    'sellout_fact_qty': 'Реальные продажи (шт)',
+    'asp_col': 'ASP',
+    'midea_sellout_qty_col': 'Midea Продажи (шт)',
+    'midea_asp_col': 'Midea ASP',
+    'rbt_channel_qty_col': 'RBT Канал (шт)',
+    'rbt_channel_asp_col': 'RBT Канал ASP',
+    'midea_api_col': 'Midea API',
+    'no_data': 'Нет данных',
+    'no_matching': 'Нет совпадений',
+    // Modal
+    'data_preview': 'Предпросмотр данных',
+    'cancel': 'Отмена',
+    'confirm_upload': 'Подтвердить загрузку',
+    'processing': 'Обработка данных...',
+    'parsing_file': 'Анализ файла...',
+    // Elasticity
+    'high_elasticity': 'Высокая эластичность',
+    'moderate_elasticity': 'Умеренная эластичность',
+    'low_elasticity': 'Низкая эластичность',
+    'inelastic': 'Неэластичный',
+    'high_elasticity_hint': 'Спрос очень чувствителен к изменению цен. Небольшие корректировки могут значительно повлиять на объём продаж.',
+    'moderate_elasticity_hint': 'Спрос разумно реагирует на изменение цен. Ценовая стратегия эффективна.',
+    'low_elasticity_hint': 'Спрос не очень чувствителен к цене. Рассмотрите другие факторы: характеристики продукта или бренд.',
+    'inelastic_hint': 'Изменение цен минимально влияет на спрос. Сосредоточьтесь на неценовой конкуренции.',
+    // WOI
+    'woi_warning': '(Недостаточно данных: менее 4 недель, WOI может быть неточным)',
+    'insufficient_weeks': 'недель'
+  }
+};
+
+// ============ LANGUAGE SWITCH FUNCTION ============
+function switchLanguage(lang) {
+  currentLang = lang;
+  var t = i18n[lang];
+  if (!t) return;
+  
+  // Helper: set text content by ID
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+  
+  // Helper: set attribute by ID
+  function setAttr(id, attr, val) {
+    var el = document.getElementById(id);
+    if (el) el.setAttribute(attr, val);
+  }
+  
+  // Header
+  document.querySelector('.header h1').innerHTML = t['dashboard_title'] + ' <span class="fy-badge">FY2026</span> <span class="ver-badge">v25.0</span>';
+  document.querySelector('.header-info > div:first-child').innerHTML = t['data_cut_at'] + ' <span id="dataCutWeek">--</span> · ' + t['aggregates_calculated'];
+  setText('fxRateInput', ''); // keep as is
+  document.querySelector('.fx-config label').textContent = t['exchange_rate'];
+  
+  // Subtitle
+  var subtitle = document.querySelector('.subtitle');
+  subtitle.innerHTML = t['subtitle_prefix'] + ' <span id="metaModels">--</span> ' + t['models'] + ' · <span id="metaBU">--</span> ' + t['bu_categories'] + ' · <span id="metaBrands">--</span> ' + t['brands'] + ' · W1–W<span id="metaWeeks">--</span>';
+  
+  // Filters - labels
+  var filterLabels = document.querySelectorAll('.filter-group > label');
+  var labelTexts = ['business_unit', 'category', 'brand', 'week', 'model_search', 'indicator_type', 'metric', 'currency', '', '', '', ''];
+  for (var i = 0; i < Math.min(filterLabels.length, labelTexts.length); i++) {
+    if (labelTexts[i]) {
+      filterLabels[i].textContent = t[labelTexts[i]];
+      // Set tooltips
+      if (i === 0) filterLabels[i].title = t['tip_bu'];
+      if (i === 1) filterLabels[i].title = t['tip_category'];
+      if (i === 2) filterLabels[i].title = t['tip_brand'];
+      if (i === 3) filterLabels[i].title = t['tip_week'];
+    }
+  }
+  
+  // Filter options - "All"
+  var allOptions = document.querySelectorAll('#filterBU option, #filterCategory option, #filterBrand option, #filterWeek option');
+  for (var i = 0; i < allOptions.length; i++) {
+    if (allOptions[i].value === 'all') allOptions[i].textContent = t['all'];
+  }
+  
+  // Indicator options
+  var indSelect = document.getElementById('filterIndicator');
+  if (indSelect) {
+    var indOptions = indSelect.options;
+    indOptions[0].textContent = t['all_indicators'];
+    indOptions[1].textContent = t['midea_sellout_qty'];
+    indOptions[2].textContent = t['midea_sellout_amount'];
+    indOptions[3].textContent = t['rbt_total_qty'];
+    indOptions[4].textContent = t['rbt_total_amount'];
+    indOptions[5].textContent = t['ihs_market_qty'];
+    indOptions[6].textContent = t['ihs_market_amount'];
+    indOptions[7].textContent = t['midea_stock'];
+    indOptions[8].textContent = t['display'];
+    indOptions[9].textContent = t['woi_full'];
+    indOptions[10].textContent = t['api_full'];
+  }
+  
+  // Metric toggle buttons
+  var metricBtns = document.querySelectorAll('[data-metric]');
+  if (metricBtns.length >= 2) {
+    metricBtns[0].textContent = t['qty'];
+    metricBtns[1].textContent = t['amount'];
+  }
+  
+  // Placeholders
+  var searchInput = document.getElementById('categorySearchInput');
+  if (searchInput) searchInput.placeholder = t['search_category'];
+  var modelInput = document.getElementById('filterModel');
+  if (modelInput) modelInput.placeholder = t['comma_space'];
+  
+  // Buttons
+  setText('resetFiltersBtn', t['reset_filters']);
+  setText('resetDataBtn', t['reset_data']);
+  setText('exportDataBtn', t['export_data']);
+  setText('uploadExcelBtn', t['upload_excel']);
+  setText('restoreSampleBtn', t['restore_sample']);
+  setText('exportCurrentBtn', t['export_current']);
+  
+  // Button tooltips
+  var btns = document.querySelectorAll('.btn');
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute('onclick') === 'resetData()') btns[i].title = t['tip_reset'];
+    if (btns[i].getAttribute('onclick') === 'exportData()') btns[i].title = t['tip_export'];
+  }
+  
+  // Version history
+  var vhTitle = document.querySelector('.version-history-title span:last-child');
+  if (vhTitle) vhTitle.textContent = t['data_update_history'];
+  var noRecords = document.querySelector('.version-history-list');
+  if (noRecords && noRecords.children.length === 0) noRecords.innerHTML = '<div style="color: #9ca3af; font-size: 12px;">' + t['no_update_records'] + '</div>';
+  
+  // Update time section - fix i18n for hardcoded labels
+  setText('updateTimeLabel', t['data_updated']);
+  setText('dataRowsLabel', t['data_rows']);
+  setText('currentFilterLabel', t['current_filter']);
+  
+  // KPI labels
+  var kpiLabels = document.querySelectorAll('.kpi-label');
+  if (kpiLabels.length >= 4) {
+    kpiLabels[0].textContent = t['sellin_label'];
+    kpiLabels[1].textContent = t['sellout_label'];
+    kpiLabels[2].textContent = t['sellout_amount_label'];
+    kpiLabels[3].textContent = t['stock_woi_label'];
+  }
+  
+  // Chart
+  var chartTitleEl = document.getElementById('chartTitleText');
+  if (chartTitleEl) {
+    chartTitleEl.textContent = t['chart_title'];
+  }
+  var chartHint = document.querySelector('.chart-hint');
+  if (chartHint) chartHint.textContent = t['chart_hint'];
+  
+  // Chart view mode buttons
+  var chartMonthlyBtn = document.getElementById('chartMonthlyBtn');
+  var chartWeeklyBtn = document.getElementById('chartWeeklyBtn');
+  if (chartMonthlyBtn) chartMonthlyBtn.textContent = t['monthly'];
+  if (chartWeeklyBtn) chartWeeklyBtn.textContent = t['weekly'];
+  
+  // Analysis Panel
+  setText('analysisTitleEl', t['analysis_title']);
+  setText('analysisSubtitleEl', t['analysis_subtitle']);
+  var cardTitles = document.querySelectorAll('.analysis-card .card-title');
+  if (cardTitles.length >= 4) {
+    cardTitles[0].textContent = t['key_metrics'];
+    cardTitles[1].textContent = t['scenario_diagnosis'];
+    cardTitles[2].textContent = t['price_elasticity'];
+    cardTitles[3].textContent = t['action_recommendation'];
+  }
+  // Metric labels in analysis
+  var metricLabels = document.querySelectorAll('.metric-label');
+  var metricKeys = ['current_asp', 'asp_change', 'sales_volume', 'sales_change', 'current_woi', 'total_revenue'];
+  for (var i = 0; i < Math.min(metricLabels.length, metricKeys.length); i++) {
+    metricLabels[i].textContent = t[metricKeys[i]];
+  }
+  
+  // Table
+  var tableTitle = document.getElementById('tableTitleText');
+  if (tableTitle) {
+    tableTitle.textContent = tableViewMode === 'weekly' ? t['weekly_detail'] : t['monthly_detail'];
+  }
+  
+  // Update view mode buttons
+  var btnMonthly = document.getElementById('btnMonthly');
+  var btnWeekly = document.getElementById('btnWeekly');
+  if (btnMonthly) btnMonthly.textContent = t['monthly'];
+  if (btnWeekly) btnWeekly.textContent = t['weekly'];
+  
+  var ths = document.querySelectorAll('.table-container thead th');
+  if (ths.length >= 6) {
+    ths[0].textContent = t['period'];
+    ths[1].textContent = t['midea_sellout_qty_col'];
+    ths[2].textContent = t['midea_asp_col'];
+    ths[3].textContent = t['rbt_channel_qty_col'];
+    ths[4].textContent = t['rbt_channel_asp_col'];
+    ths[5].textContent = t['midea_api_col'];
+  }
+  
+  // Modal
+  setText('modalHeader', t['data_preview']);
+  var modalBtns = document.querySelectorAll('.modal-footer .btn');
+  if (modalBtns.length >= 2) {
+    modalBtns[0].textContent = t['cancel'];
+    modalBtns[1].textContent = t['confirm_upload'];
+  }
+  
+  // Loading
+  setText('loadingText', t['processing']);
+  
+  // Update language selector
+  var langSelect = document.getElementById('languageSelect');
+  if (langSelect) langSelect.value = lang;
+  
+  // Re-render dashboard to update dynamic content
+  if (currentData.length > 0) {
+    updateDashboard();
+  }
+}
+
+// ============ VERSION MANAGEMENT ============
+// Version number auto-increment logic
+function getVersion() {
+  var stored = localStorage.getItem('rbt_psi_version');
+  if (stored) {
+    return parseFloat(stored);
+  }
+  return 3.9; // Initial version
+}
+
+function incrementVersion() {
+  var current = getVersion();
+  // Major version +1, reset minor version to 0
+  var major = Math.floor(current);
+  var next = major + 1;
+  localStorage.setItem('rbt_psi_version', next.toString());
+  return next;
+}
+
+function updateVersionDisplay() {
+  var version = getVersion();
+  var versionElements = document.querySelectorAll('.ver-badge');
+  for (var i = 0; i < versionElements.length; i++) {
+    versionElements[i].textContent = 'v' + version.toFixed(1);
+  }
+  document.title = 'RBT PSI Analysis Dashboard v' + version.toFixed(1);
+}
+
+// ============ DATA NORMALIZATION LAYER ============
+// Bug #1, #3, #4, #8 fix: Add data transformation layer, support both old and new formats
+function normalizeData(rawData) {
+  if (!rawData || rawData.length === 0) return [];
+  
+  // Detect data format
+  const firstRow = rawData[0];
+  const isNewFormat = firstRow.Indicator !== undefined && firstRow.Value !== undefined;
+  
+  if (!isNewFormat) {
+    // Old format, return directly
+    return rawData;
+  }
+  
+  // Convert new format to old format
+  const normalized = [];
+  const grouped = {};
+  
+  // Group by Year/Month/Week/BU/Brand/Model
+  for (let i = 0; i < rawData.length; i++) {
+    const row = rawData[i];
+    const key = `${row.Year}-${row.Month}-${row.Week}-${row['BU Category']}-${row.Brand}-${row.Model}`;
+    
+    if (!grouped[key]) {
+      grouped[key] = {
+        Year: row.Year,
+        Month: row.Month,
+        Week: row.Week,
+        'BU Category': row['BU Category'],
+        Brand: row.Brand,
+        Model: row.Model,
+        'Sell-out Fact Qty': 0,
+        'Sell-out Amount (RUB)': 0,
+        'Sell-out Plan Qty': 0,
+        'Closing Stock Qty': 0,
+        'RBT_Total_Qty': 0,
+        'RBT_Total_Amount': 0,
+        'IHS_Market_Qty': 0,
+        'IHS_Market_Amount': 0,
+        'Display': 0,
+        'WOI': 0,
+        'API': 0
+      };
+    }
+    
+    // Fill corresponding fields based on Indicator type
+    const indicator = row.Indicator;
+    const value = parseFloat(row.Value) || 0;
+    
+    if (indicator === 'Midea_Sellout_Qty') {
+      grouped[key]['Sell-out Fact Qty'] = value;
+    } else if (indicator === 'Midea_Sellout_Amount') {
+      grouped[key]['Sell-out Amount (RUB)'] = value;
+    } else if (indicator === 'Midea_Stock') {
+      grouped[key]['Closing Stock Qty'] = value;
+    } else if (indicator === 'RBT_Total_Qty') {
+      grouped[key]['RBT_Total_Qty'] = value;
+    } else if (indicator === 'RBT_Total_Amount') {
+      grouped[key]['RBT_Total_Amount'] = value;
+    } else if (indicator === 'IHS_Market_Qty') {
+      grouped[key]['IHS_Market_Qty'] = value;
+    } else if (indicator === 'IHS_Market_Amount') {
+      grouped[key]['IHS_Market_Amount'] = value;
+    } else if (indicator === 'Display') {
+      grouped[key]['Display'] = value;
+    } else if (indicator === 'WOI') {
+      grouped[key]['WOI'] = value;
+    } else if (indicator === 'API') {
+      grouped[key]['API'] = value;
+    }
+  }
+  
+  // Convert to array
+  for (const key in grouped) {
+    normalized.push(grouped[key]);
+  }
+  
+  return normalized;
+}
+
+// ============ INITIALIZATION ============
+window.addEventListener('DOMContentLoaded', function() {
+  // Clear all localStorage data to prevent stale data issues
+  localStorage.removeItem('rbt_psi_data');
+  localStorage.removeItem('rbt_psi_version');
+  localStorage.removeItem('rbt_psi_filters');
+  localStorage.removeItem('rbt_psi_fx_rate');
+  localStorage.removeItem('rbt_psi_update_time');
+  localStorage.removeItem('rbt_psi_version_history');
+  
+  // Load data - ALWAYS use built-in SAMPLE_DATA
+  currentData = normalizeData(SAMPLE_DATA);
+  
+  initFilters();
+  
+  // Force reset all filters to "all"
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+  
+  // Initialize version display
+  // updateVersionDisplay(); // DISABLED: Use hardcoded version v24.0 instead of localStorage
+  
+  // Display data source
+  console.log('Data loaded:', currentData.length, 'records');
+  console.log('Data Week:', currentData[0] ? currentData[0].Week : 'None');
+  console.log('Data format:', currentData[0] && currentData[0].Indicator ? 'New format(Indicator/Value)' : 'Old format(Standard fields)');
+
+  // Bind filter change events - SINGLE SELECT, simple value change
+  var filterIds = ['filterBU', 'filterCategory', 'filterBrand', 'filterWeek'];
+  for (var i = 0; i < filterIds.length; i++) {
+    document.getElementById(filterIds[i]).addEventListener('change', onFilterChange);
+  }
+  
+  // Bug #5 fix: Handle Indicator selector separately, update currentIndicator
+  document.getElementById('filterIndicator').addEventListener('change', function() {
+    currentIndicator = this.value;
+    onFilterChange();
+  });
+
+  document.getElementById('filterModel').addEventListener('input', debounce(onFilterChange, 300));
+
+  // Metric toggle
+  var metricBtns = document.querySelectorAll('[data-metric]');
+  for (var i = 0; i < metricBtns.length; i++) {
+    metricBtns[i].addEventListener('click', function() {
+      var siblings = this.parentElement.querySelectorAll('button');
+      for (var j = 0; j < siblings.length; j++) siblings[j].classList.remove('active');
+      this.classList.add('active');
+      currentMetric = this.getAttribute('data-metric');
+      onFilterChange();
+    });
+  }
+
+  // Currency toggle
+  var curBtns = document.querySelectorAll('[data-currency]');
+  for (var i = 0; i < curBtns.length; i++) {
+    curBtns[i].addEventListener('click', function() {
+      var siblings = this.parentElement.querySelectorAll('button');
+      for (var j = 0; j < siblings.length; j++) siblings[j].classList.remove('active');
+      this.classList.add('active');
+      currentCurrency = this.getAttribute('data-currency');
+      onFilterChange();
+    });
+  }
+
+  document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+  
+  // Restore FX rate from localStorage
+  var savedFxRate = localStorage.getItem('rbt_psi_fx_rate');
+  if (savedFxRate) {
+    FX_RATE = parseFloat(savedFxRate);
+    document.getElementById('fxRateInput').value = FX_RATE;
+  }
+  
+  // Load version history
+  loadVersionHistory();
+  
+  // CRITICAL: Update dashboard to display data
+  updateDashboard();
+});
+
+// ============ FX RATE UPDATE ============
+function updateFxRate() {
+  var newRate = parseFloat(document.getElementById('fxRateInput').value);
+  if (newRate > 0 && !isNaN(newRate)) {
+    FX_RATE = newRate;
+    localStorage.setItem('rbt_psi_fx_rate', FX_RATE);
+    updateDashboard(); // Refresh all calculations with new rate
+  }
+}
+
+// ============ FILTER CHANGE HANDLER ============
+function onFilterChange() {
+  saveFilters();
+  updateDashboard();
+}
+
+// ============ FILTER INIT ============
+function initFilters() {
+  var bus = unique(currentData.map(function(d) { return d['BU Category']; })).sort();
+  var categories = unique(currentData.map(function(d) { return d.Model; })).sort();
+  var brands = unique(currentData.map(function(d) { return d.Brand; })).sort();
+  var weeks = unique(currentData.map(function(d) { return d.Week; })).sort(function(a, b) {
+    return parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''));
+  });
+
+  populateSelect('filterBU', bus);
+  populateSelect('filterCategory', categories);
+  populateSelect('filterBrand', brands);
+  populateSelect('filterWeek', weeks);
+
+  // 强制重置所有筛选器为 'all'
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+
+  // Meta
+  document.getElementById('metaModels').textContent = categories.length;
+  document.getElementById('metaBU').textContent = bus.length;
+  document.getElementById('metaBrands').textContent = brands.length;
+  document.getElementById('metaWeeks').textContent = weeks.length;
+  document.getElementById('dataCutWeek').textContent = weeks.length > 0 ? weeks[weeks.length - 1] : '--';
+
+  var updateTime = localStorage.getItem('rbt_psi_update_time');
+  document.getElementById('updateTime').textContent = updateTime || new Date().toLocaleString('zh-CN');
+  document.getElementById('dataRows').textContent = currentData.length;
+}
+
+function populateSelect(id, values) {
+  var sel = document.getElementById(id);
+  sel.innerHTML = '<option value="all">All</option>';
+  for (var i = 0; i < values.length; i++) {
+    sel.innerHTML += '<option value="' + values[i] + '">' + values[i] + '</option>';
+  }
+}
+
+function unique(arr) {
+  var seen = {};
+  var result = [];
+  for (var i = 0; i < arr.length; i++) {
+    var v = arr[i];
+    if (v && !seen[v]) { seen[v] = true; result.push(v); }
+  }
+  return result;
+}
+
+// ============ RESET ============
+function resetData() {
+  if (confirm('Are you sure you want to reset data?\n\nThis will clear all cached data and restore built-in sample data.\n\nThis action cannot be undone.')) {
+    localStorage.removeItem('rbt_psi_data');
+    localStorage.removeItem('rbt_psi_update_time');
+    localStorage.removeItem('rbt_psi_fx_rate');
+    localStorage.removeItem('rbt_psi_version_history');
+    localStorage.removeItem('rbt_psi_filters');
+    
+    currentData = normalizeData(SAMPLE_DATA);
+    initFilters();
+    updateDashboard();
+    
+    // Version number auto-increment
+    // incrementVersion();  // DISABLED: Use hardcoded version v24.0
+    // updateVersionDisplay();  // DISABLED: Use hardcoded version v24.0
+    
+    alert('✓ Data has been reset!');
+  }
+}
+
+function resetFilters() {
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+  document.getElementById('filterIndicator').value = 'Midea_Sellout_Qty'; // Bug #7 fix: Reset to reasonable default value
+
+  currentIndicator = 'Midea_Sellout_Qty';
+  currentMetric = 'qty';
+  currentCurrency = 'RUB';
+  selectedMonth = null;
+
+  var metricBtns = document.querySelectorAll('[data-metric]');
+  for (var i = 0; i < metricBtns.length; i++) {
+    metricBtns[i].classList.toggle('active', metricBtns[i].getAttribute('data-metric') === 'qty');
+  }
+  var curBtns = document.querySelectorAll('[data-currency]');
+  for (var i = 0; i < curBtns.length; i++) {
+    curBtns[i].classList.toggle('active', curBtns[i].getAttribute('data-currency') === 'RUB');
+  }
+
+  localStorage.removeItem('rbt_psi_filters');
+  updateDashboard();
+}
+
+// ============ FILTER PERSISTENCE ============
+function saveFilters() {
+  var state = {
+    bu: document.getElementById('filterBU').value,
+    category: document.getElementById('filterCategory').value,
+    brand: document.getElementById('filterBrand').value,
+    week: document.getElementById('filterWeek').value,
+    model: document.getElementById('filterModel').value,
+    indicator: currentIndicator, // Bug #5 fix: Save indicator state
+    metric: currentMetric,
+    currency: currentCurrency
+  };
+  localStorage.setItem('rbt_psi_filters', JSON.stringify(state));
+}
+
+function restoreFilters() {
+  // DISABLED: Restore filters from localStorage (causes mismatch with current data)
+  // Force reset all filters to "all"
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+}
+
+// ============ CORE FILTER LOGIC ============
+// ============ MULTI-SELECT INDICATOR FUNCTIONS ============
+function toggleIndicatorDropdown() {
+  var options = document.getElementById('indicatorOptions');
+  options.style.display = options.style.display === 'none' ? 'block' : 'none';
+}
+
+function handleIndicatorSelectAll(checkbox) {
+  var allCheckboxes = document.querySelectorAll('#indicatorOptions input[type="checkbox"]');
+  if (checkbox.value === 'all') {
+    // Select/Deselect all
+    allCheckboxes.forEach(function(cb) {
+      if (cb.value !== 'all') {
+        cb.checked = checkbox.checked;
+      }
+    });
+  }
+  updateIndicatorDisplay();
+  updateDashboard();
+}
+
+function handleIndicatorChange() {
+  var allCheckbox = document.querySelector('#indicatorOptions input[value="all"]');
+  var otherCheckboxes = document.querySelectorAll('#indicatorOptions input[type="checkbox"]:not([value="all"])');
+  var allChecked = Array.from(otherCheckboxes).every(function(cb) { return cb.checked; });
+  
+  // Update "All" checkbox state
+  allCheckbox.checked = allChecked;
+  
+  updateIndicatorDisplay();
+  updateDashboard();
+}
+
+function updateIndicatorDisplay() {
+  var selected = getSelectedIndicators();
+  var display = document.getElementById('indicatorDisplay');
+  
+  if (selected.length === 0) {
+    display.textContent = 'No indicators selected';
+  } else if (selected.length === 1) {
+    var label = document.querySelector('#indicatorOptions input[value="' + selected[0] + '"] + span');
+    display.textContent = label ? label.textContent : selected[0];
+  } else {
+    display.textContent = selected.length + ' indicators selected';
+  }
+}
+
+function getSelectedIndicators() {
+  var checkboxes = document.querySelectorAll('#indicatorOptions input[type="checkbox"]:checked');
+  var selected = [];
+  checkboxes.forEach(function(cb) {
+    if (cb.value !== 'all') {
+      selected.push(cb.value);
+    }
+  });
+  return selected;
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  var dropdown = document.getElementById('indicatorDropdown');
+  if (dropdown && !dropdown.contains(e.target)) {
+    document.getElementById('indicatorOptions').style.display = 'none';
+  }
+});
+
+function getFilteredData() {
+  var buVal = document.getElementById('filterBU') ? document.getElementById('filterBU').value : 'all';
+  var catVal = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'all';
+  var brandVal = document.getElementById('filterBrand') ? document.getElementById('filterBrand').value : 'all';
+  var weekVal = document.getElementById('filterWeek') ? document.getElementById('filterWeek').value : 'all';
+  var modelSearch = (document.getElementById('filterModel') && document.getElementById('filterModel').value) ? document.getElementById('filterModel').value.trim() : '';
+
+  var result = currentData;
+
+  // 调试：输出筛选器值
+  console.log('getFilteredData: buVal =', buVal, 'catVal =', catVal, 'brandVal =', brandVal, 'weekVal =', weekVal, 'modelSearch =', modelSearch);
+
+  // BU filter
+  if (buVal !== 'all') {
+    result = result.filter(function(d) { return d['BU Category'] === buVal; });
+  }
+
+  // Category filter (Model field)
+  if (catVal !== 'all') {
+    result = result.filter(function(d) { return d.Model === catVal; });
+  }
+
+  // Brand filter
+  if (brandVal !== 'all') {
+    result = result.filter(function(d) { return d.Brand === brandVal; });
+  }
+
+  // Week filter
+  if (weekVal !== 'all') {
+    result = result.filter(function(d) { return d.Week === weekVal; });
+  }
+
+  // Multi-select indicator filter - no longer filter rows, just track selected indicators
+  // Selected indicators are used in updateDashboard to determine which fields to display
+
+  // Model search (multi-keyword) - Bug #2 fix: Fix regular expression
+  if (modelSearch) {
+    var keywords = modelSearch.split(/[,\\s]+/).filter(function(k) { return k.length > 0; });
+    if (keywords.length > 0) {
+      result = result.filter(function(d) {
+        var lower = d.Model.toLowerCase();
+        for (var i = 0; i < keywords.length; i++) {
+          if (lower.indexOf(keywords[i].toLowerCase()) >= 0) return true;
+        }
+        return false;
+      });
+    }
+  }
+
+  // Month click filter
+  if (selectedMonth !== null) {
+    result = result.filter(function(d) { return d.Month === selectedMonth; });
+  }
+
+  console.log('getFilteredData: result.length =', result.length);
+
+  return result;
+}
+
+// ============ DASHBOARD UPDATE ============
+function clearMonthFilter() {
+  selectedMonth = null;
+  updateDashboard();
+}
+
+function updateDashboard() {
+  var filtered = getFilteredData();
+
+  // Update filtered count display - 立即更新，确保状态栏显示正确
+  document.getElementById('filteredCount').textContent = filtered.length + ' / ' + currentData.length + ' records';
+
+  // Update month filter badge
+  var badge = document.getElementById('monthFilterBadge');
+  if (selectedMonth !== null) {
+    badge.style.display = 'inline';
+    document.getElementById('monthFilterValue').textContent = selectedMonth;
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // 调试：输出过滤结果
+  console.log('updateDashboard: filtered.length =', filtered.length, 'currentData.length =', currentData.length);
+
+  if (filtered.length === 0) {
+    showEmptyState();
+    return;
+  }
+
+  // Multi-select indicator support
+  var selectedIndicators = getSelectedIndicators();
+  if (selectedIndicators.length === 0) {
+    // If no indicators selected, use default
+    selectedIndicators = ['Midea_Sellout_Qty'];
+  }
+
+  // Use first selected indicator for KPI calculations
+  var primaryIndicator = selectedIndicators[0];
+  var sellin = 0, sellout = 0, selloutPlan = 0, amount = 0, stock = 0;
+  
+  // Select data source based on primary Indicator Type
+  var qtyField = 'Sell-out Fact Qty';
+  var amountField = 'Sell-out Amount (RUB)';
+  
+  if (primaryIndicator === 'RBT_Total_Qty') {
+    qtyField = 'RBT_Total_Qty';
+    amountField = 'RBT_Total_Amount';
+  } else if (primaryIndicator === 'IHS_Market_Qty') {
+    qtyField = 'IHS_Market_Qty';
+    amountField = 'IHS_Market_Amount';
+  }
+  
+  // Calculate KPI
+  for (var i = 0; i < filtered.length; i++) {
+    sellout += (filtered[i][qtyField] || 0);
+    amount += (filtered[i][amountField] || 0);
+  }
+
+  // Weeks in filtered data
+  var weekSet = {};
+  for (var i = 0; i < filtered.length; i++) { weekSet[filtered[i].Week] = true; }
+  var weeks = Object.keys(weekSet).sort(function(a, b) {
+    return parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''));
+  });
+  var lastWeek = weeks[weeks.length - 1] || '--';
+
+  // Stock from last week - Bug #1 fix: Select inventory field based on Indicator Type
+  for (var i = 0; i < filtered.length; i++) {
+    if (filtered[i].Week === lastWeek) {
+      if (primaryIndicator === 'Midea_Sellout_Qty' || primaryIndicator === 'Midea_Sellout_Amount') {
+        stock += (filtered[i]['Closing Stock Qty'] || 0);
+      } else if (primaryIndicator === 'RBT_Total_Qty' || primaryIndicator === 'RBT_Total_Amount') {
+        stock += (filtered[i]['RBT_Total_Qty'] || 0); // RBT has no inventory data, use sales volume instead
+      } else if (primaryIndicator === 'IHS_Market_Qty' || primaryIndicator === 'IHS_Market_Amount') {
+        stock += (filtered[i]['IHS_Market_Qty'] || 0); // IHS has no inventory data, use sales volume instead
+      }
+    }
+  }
+
+  // WOI: stock / avg weekly sellout (last 4 weeks) - Bug #1 fix
+  var last4 = weeks.slice(-4);
+  var last4Sellout = 0;
+  for (var i = 0; i < filtered.length; i++) {
+    if (last4.indexOf(filtered[i].Week) >= 0) {
+      last4Sellout += (filtered[i][qtyField] || 0);
+    }
+  }
+  var avgWeekly = last4.length > 0 ? last4Sellout / last4.length : 0;
+  var woi = avgWeekly > 0 ? stock / avgWeekly : 0;
+  
+  // WOI warning for insufficient data
+  var woiWarning = '';
+  if (weeks.length < 4) {
+    woiWarning = ' (Insufficient data: less than 4 weeks, WOI may be inaccurate)';
+  }
+
+  // Update KPIs
+  document.getElementById('kpiSellin').textContent = fmtNum(sellin);
+  document.getElementById('kpiSellinSub').textContent = 'units · ' + lastWeek + ' · ' + weeks.length + ' weeks';
+
+  document.getElementById('kpiSellout').textContent = fmtNum(sellout);
+  var achievement = selloutPlan > 0 ? Math.min((sellout / selloutPlan) * 100, 100) : 0;
+  document.getElementById('kpiSelloutSub').textContent = 'Plan ' + fmtNum(selloutPlan) + ' · Achievement ' + achievement.toFixed(1) + '%';
+
+  var displayAmt = currentCurrency === 'USD' ? amount / FX_RATE : amount;
+  document.getElementById('kpiAmount').textContent = fmtCur(displayAmt);
+  document.getElementById('kpiAmountSub').textContent = fmtNum(displayAmt) + ' ' + currentCurrency;
+
+  document.getElementById('kpiStock').textContent = fmtNum(stock);
+  document.getElementById('kpiStockSub').textContent = 'units at ' + lastWeek + ' · WOI ' + woi.toFixed(1) + ' weeks' + woiWarning;
+
+  // Aggregate by month - Bug #3 fix: Pass Indicator Type
+  var monthly = aggregateByMonth(filtered, qtyField, amountField);
+  
+  // Update chart with multi-indicator support - support monthly/weekly mode
+  var chartData = monthly;
+  if (chartViewMode === 'weekly') {
+    chartData = aggregateByWeek(filtered, qtyField, amountField);
+  }
+  updateChart(chartData, qtyField, selectedIndicators);
+  updateTable(monthly, qtyField, amountField);
+  
+  // ASP × Sales × WOI 3D Analysis - support both monthly and weekly modes
+  var analysisData;
+  var analysisWOI;
+  if (analysisMode === 'weekly') {
+    analysisData = aggregateByWeek(filtered, qtyField, amountField);
+    // For weekly mode, use the last week's WOI
+    var lastWeekData = analysisData[analysisData.length - 1];
+    analysisWOI = lastWeekData ? lastWeekData['WOI'] : woi;
+  } else {
+    analysisData = monthly;
+    analysisWOI = woi;
+  }
+  updateAnalysisPanel(analysisData, stock, analysisWOI);
+}
+
+function aggregateByMonth(data, qtyField, amountField) {
+  // Bug #3 fix: Support dynamic fields
+  qtyField = qtyField || 'Sell-out Fact Qty';
+  amountField = amountField || 'Sell-out Amount (RUB)';
+  
+  var map = {};
+  for (var i = 0; i < data.length; i++) {
+    var d = data[i];
+    var key = d.Year + '-' + String(d.Month).padStart(2, '0');
+    if (!map[key]) {
+      map[key] = {
+        year: d.Year,
+        month: d.Month,
+        sellout: 0,
+        amount: 0,
+        // Save all indicator data
+        'Sell-out Fact Qty': 0,
+        'Sell-out Amount (RUB)': 0,
+        'RBT_Total_Qty': 0,
+        'RBT_Total_Amount': 0,
+        'IHS_Market_Qty': 0,
+        'IHS_Market_Amount': 0,
+        'Closing Stock Qty': 0,
+        'Display': 0,
+        'WOI': 0,
+        'API': 0,
+        // Fields required for weighted average calculation
+        '_count': 0,
+        '_totalStock': 0,
+        '_totalSellout': 0,
+        '_API_weighted_sum': 0,
+        '_API_weight': 0,
+        '_IHS_Qty_weighted_sum': 0,
+        '_IHS_Qty_weight': 0,
+        '_IHS_Amt_weighted_sum': 0,
+        '_IHS_Amt_weight': 0
+      };
+    }
+    map[key].sellout += (d[qtyField] || 0);
+    map[key].amount += (d[amountField] || 0);
+    map[key]._count++;
+    
+    // Product-level indicators: accumulate
+    map[key]['Sell-out Fact Qty'] += (d['Sell-out Fact Qty'] || 0);
+    map[key]['Sell-out Amount (RUB)'] += (d['Sell-out Amount (RUB)'] || 0);
+    map[key]['RBT_Total_Qty'] += (d['RBT_Total_Qty'] || 0);
+    map[key]['RBT_Total_Amount'] += (d['RBT_Total_Amount'] || 0);
+    map[key]['Closing Stock Qty'] += (d['Closing Stock Qty'] || 0);
+    map[key]['Display'] += (d['Display'] || 0);
+    
+    // Bug #2 fix: Accumulate stock and sellout for correct WOI calculation
+    map[key]._totalStock += (d['Closing Stock Qty'] || 0);
+    map[key]._totalSellout += (d[qtyField] || 0);
+    
+    // API: weighted average (weighted by sales volume)
+    var selloutQty = d['Sell-out Fact Qty'] || 0;
+    if (d['API'] !== undefined && d['API'] !== null && d['API'] > 0 && selloutQty > 0) {
+      map[key]._API_weighted_sum += d['API'] * selloutQty;
+      map[key]._API_weight += selloutQty;
+    }
+    
+    // IHS_Market_Qty: weighted average (weighted by sales volume)
+    if (d['IHS_Market_Qty'] !== undefined && d['IHS_Market_Qty'] !== null && selloutQty > 0) {
+      map[key]._IHS_Qty_weighted_sum += d['IHS_Market_Qty'] * selloutQty;
+      map[key]._IHS_Qty_weight += selloutQty;
+    }
+    
+    // IHS_Market_Amount: weighted average (weighted by amount)
+    var selloutAmt = d['Sell-out Amount (RUB)'] || 0;
+    if (d['IHS_Market_Amount'] !== undefined && d['IHS_Market_Amount'] !== null && selloutAmt > 0) {
+      map[key]._IHS_Amt_weighted_sum += d['IHS_Market_Amount'] * selloutAmt;
+      map[key]._IHS_Amt_weight += selloutAmt;
+    }
+  }
+  
+  // Calculate weighted average
+  var result = [];
+  for (var k in map) {
+    var item = map[k];
+    // Bug #2 fix: WOI = total stock / avg weekly sellout
+    // Use last week's stock as period-end stock, and avg weekly sellout
+    var avgWeeklySellout = item._totalSellout / item._count;
+    if (avgWeeklySellout > 0 && item._totalStock > 0) {
+      item['WOI'] = item._totalStock / avgWeeklySellout;
+    }
+    // API weighted average
+    if (item._API_weight > 0) {
+      item['API'] = item._API_weighted_sum / item._API_weight;
+    }
+    // IHS_Market_Qty weighted average
+    if (item._IHS_Qty_weight > 0) {
+      item['IHS_Market_Qty'] = item._IHS_Qty_weighted_sum / item._IHS_Qty_weight;
+    }
+    // IHS_Market_Amount weighted average
+    if (item._IHS_Amt_weight > 0) {
+      item['IHS_Market_Amount'] = item._IHS_Amt_weighted_sum / item._IHS_Amt_weight;
+    }
+    // Delete counter fields
+    delete item._count;
+    delete item._WOI_count;
+    delete item._API_weighted_sum;
+    delete item._API_weight;
+    delete item._IHS_Qty_weighted_sum;
+    delete item._IHS_Qty_weight;
+    delete item._IHS_Amt_weighted_sum;
+    delete item._IHS_Amt_weight;
+    result.push(item);
+  }
+  
+  result.sort(function(a, b) {
+    if (a.year !== b.year) return a.year - b.year;
+    return a.month - b.month;
+  });
+  return result;
+}
+
+function showEmptyState() {
+  document.getElementById('kpiSellin').textContent = '--';
+  document.getElementById('kpiSellinSub').textContent = 'No matching data';
+  document.getElementById('kpiSellout').textContent = '--';
+  document.getElementById('kpiSelloutSub').textContent = '--';
+  document.getElementById('kpiAmount').textContent = '--';
+  document.getElementById('kpiAmountSub').textContent = '--';
+  document.getElementById('kpiStock').textContent = '--';
+  document.getElementById('kpiStockSub').textContent = '--';
+  if (chart) chart.clear();
+  document.getElementById('tableBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:40px;">No matching data</td></tr>';
+}
+
+// ============ CHART ============
+function updateChart(monthlyData, qtyField, selectedIndicators) {
+  // Multi-indicator support
+  selectedIndicators = selectedIndicators || ['Midea_Sellout_Qty'];
+  
+  var months = [];
+  var seriesData = [];
+  
+  // Indicator field mapping
+  var indicatorFieldMap = {
+    'Midea_Sellout_Qty': 'Sell-out Fact Qty',
+    'Midea_Sellout_Amount': 'Sell-out Amount (RUB)',
+    'RBT_Total_Qty': 'RBT_Total_Qty',
+    'RBT_Total_Amount': 'RBT_Total_Amount',
+    'IHS_Market_Qty': 'IHS_Market_Qty',
+    'IHS_Market_Amount': 'IHS_Market_Amount',
+    'Midea_Stock': 'Closing Stock Qty',
+    'Display': 'Display',
+    'WOI': 'WOI',
+    'API': 'API'
+  };
+  
+  // Indicator display names
+  var indicatorNames = {
+    'Midea_Sellout_Qty': 'Midea Sell-out',
+    'Midea_Sellout_Amount': 'Midea Amount',
+    'RBT_Total_Qty': 'RBT Total',
+    'RBT_Total_Amount': 'RBT Amount',
+    'IHS_Market_Qty': 'IHS Market',
+    'IHS_Market_Amount': 'IHS Amount',
+    'Midea_Stock': 'Midea Stock',
+    'Display': 'Display',
+    'WOI': 'WOI',
+    'API': 'API'
+  };
+  
+  // Colors for different indicators
+  var indicatorColors = {
+    'Midea_Sellout_Qty': '#3b82f6',
+    'Midea_Sellout_Amount': '#10b981',
+    'RBT_Total_Qty': '#f59e0b',
+    'RBT_Total_Amount': '#ef4444',
+    'IHS_Market_Qty': '#8b5cf6',
+    'IHS_Market_Amount': '#ec4899',
+    'Midea_Stock': '#14b8a6',
+    'Display': '#f97316',
+    'WOI': '#6366f1',
+    'API': '#84cc16'
+  };
+  
+  // Extract months/weeks - check if data has week property (weekly mode) or month property (monthly mode)
+  var isWeeklyMode = monthlyData.length > 0 && monthlyData[0].week !== undefined;
+  for (var i = 0; i < monthlyData.length; i++) {
+    if (isWeeklyMode) {
+      months.push(monthlyData[i].week);
+    } else {
+      months.push(monthlyData[i].month);
+    }
+  }
+  
+  // Build series for each selected indicator
+  for (var idx = 0; idx < selectedIndicators.length; idx++) {
+    var indicator = selectedIndicators[idx];
+    var field = indicatorFieldMap[indicator] || 'Sell-out Fact Qty';
+    var data = [];
+    
+    for (var i = 0; i < monthlyData.length; i++) {
+      var value = monthlyData[i][field] || 0;
+      // Convert amount to USD if needed
+      if (indicator.indexOf('Amount') >= 0 && currentCurrency === 'USD') {
+        value = value / FX_RATE;
+      }
+      data.push(value);
+    }
+    
+    seriesData.push({
+      name: indicatorNames[indicator] || indicator,
+      type: 'bar',
+      data: data,
+      itemStyle: { color: indicatorColors[indicator] || '#3b82f6' },
+      emphasis: { itemStyle: { color: indicatorColors[indicator] || '#2563eb' } },
+      label: {
+        show: true,
+        position: 'top',
+        formatter: function(params) {
+          var val = params.value;
+          if (val === 0) return '';
+          if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
+          if (val >= 1000) return (val / 1000).toFixed(1) + 'K';
+          return val.toFixed(0);
+        },
+        fontSize: 10,
+        color: indicatorColors[indicator] || '#3b82f6'
+      }
+    });
+  }
+  
+  // Add ASP line for first quantity indicator
+  var asp = [];
+  var primaryIndicator = selectedIndicators[0];
+  if (primaryIndicator === 'Midea_Sellout_Qty' || primaryIndicator === 'RBT_Total_Qty' || primaryIndicator === 'IHS_Market_Qty') {
+    for (var i = 0; i < monthlyData.length; i++) {
+      asp.push(monthlyData[i].sellout > 0 ? monthlyData[i].amount / monthlyData[i].sellout : 0);
+    }
+    seriesData.push({
+      name: 'ASP',
+      type: 'line',
+      yAxisIndex: 1,
+      data: asp,
+      itemStyle: { color: '#ef4444' },
+      lineStyle: { width: 2 },
+      label: {
+        show: true,
+        position: 'top',
+        formatter: function(params) {
+          var val = params.value;
+          if (val === 0) return '';
+          return val.toFixed(0);
+        },
+        fontSize: 10,
+        color: '#ef4444'
+      }
+    });
+  }
+
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chart'));
+    
+    // Click to filter month
+    chart.on('click', function(params) {
+      if (params.componentType === 'series' && params.seriesType === 'bar') {
+        var m = months[params.dataIndex];
+        selectedMonth = (selectedMonth === m) ? null : m;
+        updateDashboard();
+      }
+    });
+    
+    // Double click to reset month filter
+    chart.getZr().on('dblclick', function(e) {
+      if (selectedMonth !== null) {
+        selectedMonth = null;
+        updateDashboard();
+      }
+    });
+  }
+
+  // Determine Y-axis type
+  var isAmountIndicator = primaryIndicator.indexOf('Amount') >= 0;
+  var isIHSIndicator = primaryIndicator.indexOf('IHS_Market') >= 0;
+  
+  // Chart title
+  var chartTitle = selectedIndicators.length > 1 ? 'Multi-Indicator Comparison' : (indicatorNames[primaryIndicator] || 'Sell-out Qty');
+
+  chart.setOption({
+    tooltip: { 
+      trigger: 'axis', 
+      axisPointer: { type: 'shadow' },
+      formatter: function(params) {
+        var month = params[0].axisValue;
+        var html = '<div style="font-weight:600;margin-bottom:8px;">' + month + '月</div>';
+        for (var i = 0; i < params.length; i++) {
+          var p = params[i];
+          var value = p.value;
+          if (value === null || value === undefined) continue;
+          
+          var unit = '';
+          var seriesName = p.seriesName;
+          
+          // Determine unit based on series
+          if (seriesName === 'ASP') {
+            unit = ' ' + currentCurrency;
+            value = currentCurrency === 'USD' ? value / FX_RATE : value;
+          } else if (seriesName.indexOf('Amount') >= 0) {
+            unit = ' ' + currentCurrency;
+          } else if (seriesName === 'WOI') {
+            unit = ' weeks';
+          } else if (seriesName === 'API') {
+            unit = '';
+          } else if (seriesName.indexOf('IHS') >= 0 && isIHSIndicator) {
+            unit = '%';
+            value = (value * 100).toFixed(2);
+          } else {
+            unit = ' units';
+          }
+          
+          html += '<div style="display:flex;justify-content:space-between;gap:16px;">';
+          html += '<span>' + p.marker + ' ' + seriesName + '</span>';
+          html += '<span style="font-weight:600;">' + fmtNum(value) + unit + '</span>';
+          html += '</div>';
+        }
+        return html;
+      }
+    },
+    legend: { 
+      data: seriesData.map(function(s) { return s.name; }), 
+      top: 0,
+      type: 'scroll'
+    },
+    grid: { left: '3%', right: '4%', bottom: '10%', top: '15%', containLabel: true },
+    xAxis: { 
+      type: 'category', 
+      data: months, 
+      axisLabel: { 
+        formatter: isWeeklyMode ? '{value}' : '{value}月'
+      } 
+    },
+    yAxis: [
+      { 
+        type: 'value', 
+        name: isIHSIndicator ? 'Market Share (%)' : (isAmountIndicator ? 'Amount (' + currentCurrency + ')' : (primaryIndicator === 'API' ? 'Index' : (primaryIndicator === 'WOI' ? 'Weeks' : 'Units'))), 
+        position: 'left',
+        axisLabel: {
+          formatter: function(v) {
+            if (isIHSIndicator) {
+              return (v * 100).toFixed(1) + '%';
+            }
+            return fmtNum(v);
+          }
+        }
+      },
+      { type: 'value', name: 'ASP (' + currentCurrency + ')', position: 'right', axisLabel: { formatter: function(v) { return fmtNum(currentCurrency === 'USD' ? v / FX_RATE : v); } }, show: asp.length > 0 && asp.some(function(v) { return v !== null; }) }
+    ],
+    series: seriesData
+  }, true);
+}
+
+// ============ TABLE VIEW MODE SWITCH ============
+function switchTableView(mode) {
+  tableViewMode = mode;
+  var btnMonthly = document.getElementById('btnMonthly');
+  var btnWeekly = document.getElementById('btnWeekly');
+  
+  if (mode === 'monthly') {
+    btnMonthly.style.background = '#3b82f6';
+    btnMonthly.style.color = 'white';
+    btnWeekly.style.background = '';
+    btnWeekly.style.color = '';
+  } else {
+    btnWeekly.style.background = '#3b82f6';
+    btnWeekly.style.color = 'white';
+    btnMonthly.style.background = '';
+    btnMonthly.style.color = '';
+  }
+  
+  updateDashboard();
+}
+
+function switchChartMode(mode) {
+  chartViewMode = mode;
+  var btnMonthly = document.getElementById('chartMonthlyBtn');
+  var btnWeekly = document.getElementById('chartWeeklyBtn');
+  
+  if (mode === 'monthly') {
+    btnMonthly.style.background = '#3b82f6';
+    btnMonthly.style.color = 'white';
+    btnWeekly.style.background = 'white';
+    btnWeekly.style.color = '#3b82f6';
+  } else {
+    btnWeekly.style.background = '#3b82f6';
+    btnWeekly.style.color = 'white';
+    btnMonthly.style.background = 'white';
+    btnMonthly.style.color = '#3b82f6';
+  }
+  
+  updateDashboard();
+}
+
+// ============ TABLE ============
+function updateTable(monthlyData, qtyField, amountField) {
+  // Bug #4 fix: Support dynamic fields and labels
+  qtyField = qtyField || 'Sell-out Fact Qty';
+  amountField = amountField || 'Sell-out Amount (RUB)';
+  
+  // Bug #4 fix: Determine label prefix based on currentIndicator
+  var labelPrefix = 'Midea';
+  if (currentIndicator === 'RBT_Total_Qty' || currentIndicator === 'RBT_Total_Amount') {
+    labelPrefix = 'RBT';
+  } else if (currentIndicator === 'IHS_Market_Qty' || currentIndicator === 'IHS_Market_Amount') {
+    labelPrefix = 'Market';
+  }
+  
+  var tbody = document.getElementById('tableBody');
+  if (monthlyData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:40px;">\u6682\u65e0\u6570\u636e</td></tr>';
+    return;
+  }
+  
+  // Check if we should show weekly view
+  if (tableViewMode === 'weekly') {
+    // Get filtered data and aggregate by week
+    var filtered = getFilteredData();
+    var weeklyData = aggregateByWeek(filtered, qtyField, amountField);
+    
+    if (weeklyData.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:40px;">No data</td></tr>';
+      return;
+    }
+    
+    var html = '';
+    for (var i = 0; i < weeklyData.length; i++) {
+      var d = weeklyData[i];
+      
+      // Calculate ASP based on current indicator
+      var currentQty = d[qtyField] || 0;
+      var currentAmount = d[amountField] || 0;
+      var currentASP = currentQty > 0 ? currentAmount / currentQty : 0;
+      var currentASPDisplay = currentCurrency === 'USD' ? currentASP / FX_RATE : currentASP;
+      
+      // RBT Channel ASP calculation
+      var rbtQty = d['RBT_Total_Qty'] || 0;
+      var rbtAmount = d['RBT_Total_Amount'] || 0;
+      var rbtASP = rbtQty > 0 ? rbtAmount / rbtQty : 0;
+      var rbtASPDisplay = currentCurrency === 'USD' ? rbtASP / FX_RATE : rbtASP;
+      
+      // Midea API
+      var mideaAPI = d['API'] || 0;
+      
+      // Color code for API
+      var apiColor = '#6b7280';
+      var apiBg = 'transparent';
+      if (mideaAPI > 0) {
+        if (mideaAPI >= 100) {
+          apiColor = '#059669';
+          apiBg = '#ecfdf5';
+        } else {
+          apiColor = '#dc2626';
+          apiBg = '#fef2f2';
+        }
+      }
+      
+      html += '<tr>' +
+        '<td>' + d.week + '</td>' +
+        '<td>' + fmtNum(currentQty) + '</td>' +
+        '<td>' + fmtNum(currentASPDisplay) + ' ' + (currentCurrency === 'USD' ? '$' : '\u20bd') + '</td>' +
+        '<td>' + fmtNum(rbtQty) + '</td>' +
+        '<td>' + fmtNum(rbtASPDisplay) + ' ' + (currentCurrency === 'USD' ? '$' : '\u20bd') + '</td>' +
+        '<td style="color:' + apiColor + ';background:' + apiBg + ';font-weight:600;">' + (mideaAPI > 0 ? mideaAPI.toFixed(1) : '--') + '</td>' +
+        '</tr>';
+    }
+    tbody.innerHTML = html;
+  } else {
+    // Monthly view (original logic)
+    var html = '';
+    for (var i = 0; i < monthlyData.length; i++) {
+      var d = monthlyData[i];
+      
+      // Bug #4 fix: Calculate ASP based on current indicator
+      var currentQty = d[qtyField] || 0;
+      var currentAmount = d[amountField] || 0;
+      var currentASP = currentQty > 0 ? currentAmount / currentQty : 0;
+      var currentASPDisplay = currentCurrency === 'USD' ? currentASP / FX_RATE : currentASP;
+      
+      // RBT Channel ASP calculation (always show for comparison)
+      var rbtQty = d['RBT_Total_Qty'] || 0;
+      var rbtAmount = d['RBT_Total_Amount'] || 0;
+      var rbtASP = rbtQty > 0 ? rbtAmount / rbtQty : 0;
+      var rbtASPDisplay = currentCurrency === 'USD' ? rbtASP / FX_RATE : rbtASP;
+      
+      // Midea API (Average Price Index) - already calculated as weighted average
+      var mideaAPI = d['API'] || 0;
+      
+      // Color code for API: >100 means above market average, <100 means below
+      var apiColor = '#6b7280';
+      var apiBg = 'transparent';
+      if (mideaAPI > 0) {
+        if (mideaAPI >= 100) {
+          apiColor = '#059669';
+          apiBg = '#ecfdf5';
+        } else {
+          apiColor = '#dc2626';
+          apiBg = '#fef2f2';
+        }
+      }
+      
+      html += '<tr>' +
+        '<td>' + d.year + '-' + String(d.month).padStart(2, '0') + '</td>' +
+        '<td>' + fmtNum(currentQty) + '</td>' +
+        '<td>' + fmtNum(currentASPDisplay) + ' ' + (currentCurrency === 'USD' ? '$' : '\u20bd') + '</td>' +
+        '<td>' + fmtNum(rbtQty) + '</td>' +
+        '<td>' + fmtNum(rbtASPDisplay) + ' ' + (currentCurrency === 'USD' ? '$' : '\u20bd') + '</td>' +
+        '<td style="color:' + apiColor + ';background:' + apiBg + ';font-weight:600;">' + (mideaAPI > 0 ? mideaAPI.toFixed(1) : '--') + '</td>' +
+        '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+}
+
+// ============ ASP × SALES × WOI 3D ANALYSIS ============
+function updateAnalysisPanel(monthlyData, currentStock, currentWOI) {
+  var panel = document.getElementById('analysisPanel');
+  
+  // Only show analysis when we have at least 2 data points
+  if (monthlyData.length < 2) {
+    panel.style.display = 'none';
+    return;
+  }
+  
+  panel.style.display = 'block';
+  
+  // Bug #3 fix: Determine data source based on currentIndicator
+  var qtyField = 'Sell-out Fact Qty';
+  var amountField = 'Sell-out Amount (RUB)';
+  var labelPrefix = 'Midea';
+  
+  if (currentIndicator === 'RBT_Total_Qty' || currentIndicator === 'RBT_Total_Amount') {
+    qtyField = 'RBT_Total_Qty';
+    amountField = 'RBT_Total_Amount';
+    labelPrefix = 'RBT';
+  } else if (currentIndicator === 'IHS_Market_Qty' || currentIndicator === 'IHS_Market_Amount') {
+    qtyField = 'IHS_Market_Qty';
+    amountField = 'IHS_Market_Amount';
+    labelPrefix = 'Market';
+  }
+  
+  // Get last 2 data points for comparison (monthly or weekly based on mode)
+  var lastPeriod = monthlyData[monthlyData.length - 1];
+  var prevPeriod = monthlyData[monthlyData.length - 2];
+  
+  // Bug #3 fix: Calculate ASP based on current indicator
+  var lastQty = lastPeriod[qtyField] || 0;
+  var lastAmount = lastPeriod[amountField] || 0;
+  var prevQty = prevPeriod[qtyField] || 0;
+  var prevAmount = prevPeriod[amountField] || 0;
+  
+  var lastASP = lastQty > 0 ? lastAmount / lastQty : 0;
+  var prevASP = prevQty > 0 ? prevAmount / prevQty : 0;
+  
+  // Calculate changes
+  var aspChange = prevASP > 0 ? ((lastASP - prevASP) / prevASP) * 100 : 0;
+  var salesChange = prevQty > 0 ? ((lastQty - prevQty) / prevQty) * 100 : 0;
+  
+  // Calculate total revenue
+  var totalRevenue = lastAmount;
+  
+  // Bug #3 fix: Update labels dynamically
+  var aspLabel = labelPrefix + ' ASP';
+  var salesLabel = labelPrefix + ' Sales';
+  
+  // Update Key Metrics
+  document.getElementById('currentASP').textContent = fmtCur(lastASP);
+  document.getElementById('aspChange').textContent = (aspChange >= 0 ? '+' : '') + aspChange.toFixed(1) + '%';
+  document.getElementById('aspChange').style.color = aspChange >= 0 ? '#10b981' : '#ef4444';
+  
+  document.getElementById('salesVolume').textContent = fmtNum(lastQty) + ' units';
+  document.getElementById('salesChange').textContent = (salesChange >= 0 ? '+' : '') + salesChange.toFixed(1) + '%';
+  document.getElementById('salesChange').style.color = salesChange >= 0 ? '#10b981' : '#ef4444';
+  
+  document.getElementById('currentWOI').textContent = currentWOI.toFixed(1) + ' weeks';
+  document.getElementById('currentWOI').style.color = currentWOI > 12 ? '#ef4444' : (currentWOI > 8 ? '#f59e0b' : '#10b981');
+  
+  var displayRevenue = currentCurrency === 'USD' ? totalRevenue / FX_RATE : totalRevenue;
+  document.getElementById('totalRevenue').textContent = fmtCur(displayRevenue);
+  
+  // Determine scenario (8 scenarios)
+  var aspTrend = aspChange > 2 ? 'up' : (aspChange < -2 ? 'down' : 'stable');
+  var salesTrend = salesChange > 5 ? 'up' : (salesChange < -5 ? 'down' : 'stable');
+  var woiLevel = currentWOI > 12 ? 'high' : (currentWOI > 8 ? 'medium' : 'low');
+  
+  var scenario = determineScenario(aspTrend, salesTrend, woiLevel);
+  
+  document.getElementById('scenarioIcon').textContent = scenario.icon;
+  document.getElementById('scenarioText').textContent = scenario.title;
+  document.getElementById('scenarioDetail').textContent = scenario.description;
+  
+  // Bug #5 fix: Calculate price elasticity correctly
+  // Price elasticity = % change in quantity / % change in price
+  // Note: ASP change is not the same as price change, but it's the best proxy we have
+  // A more accurate calculation would require tracking individual product prices
+  var elasticity = 0;
+  if (Math.abs(aspChange) > 0.1) {
+    // Elasticity = %ΔQ / %ΔP
+    // When price goes up (aspChange > 0), demand should go down (salesChange < 0)
+    // So elasticity should be negative for normal goods
+    elasticity = salesChange / aspChange;
+  }
+  
+  document.getElementById('elasticityValue').textContent = elasticity.toFixed(2);
+  
+  var elasticityLabel = '';
+  var elasticityHint = '';
+  if (Math.abs(elasticity) > 1.5) {
+    elasticityLabel = 'High Elasticity';
+    elasticityHint = 'Demand is very sensitive to price changes. Small price adjustments can significantly impact sales volume.';
+  } else if (Math.abs(elasticity) > 0.8) {
+    elasticityLabel = 'Moderate Elasticity';
+    elasticityHint = 'Demand responds reasonably to price changes. Price strategy is effective.';
+  } else if (Math.abs(elasticity) > 0.3) {
+    elasticityLabel = 'Low Elasticity';
+    elasticityHint = 'Demand is not very sensitive to price. Consider other factors like product features or branding.';
+  } else {
+    elasticityLabel = 'Inelastic';
+    elasticityHint = 'Price changes have minimal impact on demand. Focus on non-price competition.';
+  }
+  
+  document.getElementById('elasticityLabel').textContent = elasticityLabel;
+  document.getElementById('elasticityHint').textContent = elasticityHint;
+  
+  // Update recommendation
+  document.getElementById('recommendation').textContent = scenario.recommendation;
+  document.getElementById('recommendationDetail').textContent = scenario.detail;
+}
+
+// Aggregate data by week
+function aggregateByWeek(data, qtyField, amountField) {
+  qtyField = qtyField || 'Sell-out Fact Qty';
+  amountField = amountField || 'Sell-out Amount (RUB)';
+  
+  var map = {};
+  for (var i = 0; i < data.length; i++) {
+    var d = data[i];
+    var key = d.Year + '-W' + String(d.Week).padStart(2, '0');
+    if (!map[key]) {
+      map[key] = {
+        year: d.Year,
+        week: d.Week,
+        month: d.Month,
+        periodLabel: key,
+        sellout: 0,
+        amount: 0,
+        'Sell-out Fact Qty': 0,
+        'Sell-out Amount (RUB)': 0,
+        'RBT_Total_Qty': 0,
+        'RBT_Total_Amount': 0,
+        'Closing Stock Qty': 0,
+        'WOI': 0,
+        'API': 0,
+        '_count': 0,
+        '_totalStock': 0,
+        '_totalSellout': 0,
+        '_API_weighted_sum': 0,
+        '_API_weight': 0
+      };
+    }
+    map[key].sellout += (d[qtyField] || 0);
+    map[key].amount += (d[amountField] || 0);
+    map[key]['Sell-out Fact Qty'] += (d['Sell-out Fact Qty'] || 0);
+    map[key]['Sell-out Amount (RUB)'] += (d['Sell-out Amount (RUB)'] || 0);
+    map[key]['RBT_Total_Qty'] += (d['RBT_Total_Qty'] || 0);
+    map[key]['RBT_Total_Amount'] += (d['RBT_Total_Amount'] || 0);
+    map[key]['Closing Stock Qty'] += (d['Closing Stock Qty'] || 0);
+    map[key]._count++;
+    
+    // Bug #2 fix: Accumulate for correct WOI calculation
+    map[key]._totalStock += (d['Closing Stock Qty'] || 0);
+    map[key]._totalSellout += (d[qtyField] || 0);
+    
+    // API: weighted average
+    var selloutQty = d['Sell-out Fact Qty'] || 0;
+    if (d['API'] !== undefined && d['API'] !== null && d['API'] > 0 && selloutQty > 0) {
+      map[key]._API_weighted_sum += d['API'] * selloutQty;
+      map[key]._API_weight += selloutQty;
+    }
+  }
+  
+  // Calculate correct WOI and API
+  var result = [];
+  for (var k in map) {
+    var item = map[k];
+    // Bug #2 fix: WOI = total stock / avg weekly sellout
+    var avgWeeklySellout = item._totalSellout / item._count;
+    if (avgWeeklySellout > 0 && item._totalStock > 0) {
+      item['WOI'] = item._totalStock / avgWeeklySellout;
+    }
+    // API weighted average
+    if (item._API_weight > 0) {
+      item['API'] = item._API_weighted_sum / item._API_weight;
+    }
+    result.push(item);
+  }
+  
+  // Sort by year and week
+  result.sort(function(a, b) {
+    if (a.year !== b.year) return a.year - b.year;
+    return a.week - b.week;
+  });
+  
+  return result;
+}
+
+// Switch between monthly and weekly analysis mode
+function switchAnalysisMode(mode) {
+  analysisMode = mode;
+  
+  // Update toggle buttons
+  var monthlyBtn = document.getElementById('monthlyToggle');
+  var weeklyBtn = document.getElementById('weeklyToggle');
+  
+  if (mode === 'monthly') {
+    monthlyBtn.classList.add('active');
+    weeklyBtn.classList.remove('active');
+  } else {
+    monthlyBtn.classList.remove('active');
+    weeklyBtn.classList.add('active');
+  }
+  
+  // Re-render dashboard with new mode
+  updateDashboard();
+}
+
+function determineScenario(aspTrend, salesTrend, woiLevel) {
+  var scenarios = {
+    'down_up_low': {
+      icon: '🟢',
+      title: 'Successful Price-Volume Trade',
+      description: 'Price decreased, sales increased significantly, inventory healthy',
+      recommendation: '✅ Strategy Effective - Maintain Current Pricing',
+      detail: 'The price reduction successfully stimulated demand. Sales growth outpaced price decline, resulting in higher total revenue. WOI is healthy, indicating good inventory turnover. Continue monitoring profit margins to ensure sustainability.'
+    },
+    'down_up_medium': {
+      icon: '🟡',
+      title: 'Moderate Price-Volume Trade',
+      description: 'Price decreased, sales increased moderately, inventory acceptable',
+      recommendation: '⚠️ Evaluate Effectiveness - Consider Adjustments',
+      detail: 'Sales growth is moderate relative to price reduction. Total revenue may not have improved significantly. Consider: (1) Is the price cut too small to stimulate strong demand? (2) Is the channel price-sensitive? (3) Should you try a different promotional approach?'
+    },
+    'down_up_high': {
+      icon: '🔴',
+      title: 'Over-discounting Warning',
+      description: 'Price decreased, sales increased, but inventory accumulating',
+      recommendation: '🚨 Stop Discounting - Reduce Procurement',
+      detail: 'Despite sales growth, inventory is building up. This indicates either: (1) Procurement is too aggressive, or (2) Demand growth cannot keep up with supply. Immediately reduce order quantities and restore pricing to protect margins.'
+    },
+    'up_up_low': {
+      icon: '🟢',
+      title: 'Premium Growth - Ideal State',
+      description: 'Price increased, sales increased, inventory healthy',
+      recommendation: '✅ Continue Price Increase - Test Ceiling',
+      detail: 'Excellent performance! Both price and volume are growing, indicating strong brand power and market demand. You can continue modest price increases to test the market ceiling. Monitor whether this trend is sustainable or seasonal.'
+    },
+    'up_up_medium': {
+      icon: '🟢',
+      title: 'Successful Premium Positioning',
+      description: 'Price increased, sales increased, inventory stable',
+      recommendation: '✅ Strategy Working - Maintain Stability',
+      detail: 'Price increase was accepted by the market without hurting sales. Brand positioning is strengthening. Maintain current strategy and continue monitoring market response.'
+    },
+    'up_up_high': {
+      icon: '🟡',
+      title: 'Over-procurement Risk',
+      description: 'Price increased, sales increased, but inventory building',
+      recommendation: '⚠️ Reduce Procurement - Monitor Closely',
+      detail: 'Price increase is successful, but inventory is accumulating faster than sales. This suggests over-optimistic procurement. Reduce next month\'s orders to prevent inventory pressure. Continue current pricing strategy.'
+    },
+    'up_down_high': {
+      icon: '🔴',
+      title: 'Price Increase Failed',
+      description: 'Price increased, sales decreased, inventory accumulating',
+      recommendation: '🚨 Immediately Rollback Price',
+      detail: 'Critical situation! Price increase exceeded customer willingness to pay. Sales decline is causing inventory buildup. Immediately restore previous pricing or implement smaller increase. Consider promotional activities to clear excess inventory.'
+    },
+    'up_down_low': {
+      icon: '🟡',
+      title: 'Strategic Contraction',
+      description: 'Price increased, sales decreased, but inventory reduced',
+      recommendation: '⚠️ Monitor Profit Margins',
+      detail: 'This could be intentional strategy: higher prices filtering for premium customers while reducing inventory. If profit margins improved, this is acceptable. If margins declined, reconsider pricing strategy.'
+    },
+    'down_down_high': {
+      icon: '🔴',
+      title: 'Severe Demand Problem',
+      description: 'Price decreased, sales decreased, inventory accumulating',
+      recommendation: '🚨 Emergency Review Required',
+      detail: 'Critical situation! Neither price reduction nor other factors are stimulating demand. Possible causes: (1) Product quality issues, (2) Strong competitor actions, (3) Market saturation, (4) Channel problems. Conduct urgent market analysis.'
+    },
+    'down_down_low': {
+      icon: '🟡',
+      title: 'Market Contraction',
+      description: 'Price decreased, sales decreased, inventory reduced',
+      recommendation: '⚠️ Reduce Procurement - Defensive Strategy',
+      detail: 'Market demand is contracting. Price reduction is not helping. Adopt defensive strategy: reduce procurement, focus on inventory clearance, protect cash flow. Wait for market recovery before aggressive pricing.'
+    },
+    'stable_up_low': {
+      icon: '🟢',
+      title: 'Stable Growth',
+      description: 'Price stable, sales increasing, inventory healthy',
+      recommendation: '✅ Maintain Strategy - Consider Gradual Price Increase',
+      detail: 'Good performance with stable pricing and growing sales. Market is accepting current price level. Consider testing modest price increases in next quarter to improve margins.'
+    },
+    'stable_down_high': {
+      icon: '🟡',
+      title: 'Demand Decline',
+      description: 'Price stable, sales decreasing, inventory building',
+      recommendation: '⚠️ Investigate Root Cause',
+      detail: 'Sales declining despite stable pricing suggests external factors: competitor actions, market saturation, or seasonal patterns. Investigate root cause before adjusting pricing strategy.'
+    }
+  };
+  
+  var key = aspTrend + '_' + salesTrend + '_' + woiLevel;
+  var scenario = scenarios[key];
+  
+  // Fallback for undefined scenarios
+  if (!scenario) {
+    if (aspTrend === 'stable' && salesTrend === 'stable') {
+      scenario = {
+        icon: '🔄',
+        title: 'Stable Market',
+        description: 'Price and sales relatively stable, market in equilibrium',
+        recommendation: '✅ Maintain Current Strategy',
+        detail: 'Market is in stable equilibrium. No urgent action needed. Continue monitoring for changes and be prepared to respond to market shifts.'
+      };
+    } else {
+      scenario = {
+        icon: '📊',
+        title: 'Mixed Signals',
+        description: 'Complex market conditions requiring careful analysis',
+        recommendation: '⚠️ Monitor Closely - Analyze Trends',
+        detail: 'Market signals are mixed. Review longer-term trends (3-6 months) to identify clear patterns. Consider external factors like seasonality, competitor actions, and economic conditions.'
+      };
+    }
+  }
+  
+  return scenario;
+}
+
+// ============ SMART EXCEL PARSER ============
+function smartParseExcel(ws) {
+  // Try standard format first
+  var standardData = XLSX.utils.sheet_to_json(ws);
+  if (standardData.length > 0 && standardData[0].Year && standardData[0].Month) {
+    return standardData;
+  }
+  
+  // RBT row-based format detection
+  var range = XLSX.utils.decode_range(ws['!ref']);
+  var result = [];
+  
+  // Step 1: Extract week columns from header (row 0 or 1)
+  var weekColumns = {}; // {colIndex: weekName}
+  for (var c = 0; c <= range.e.c; c++) {
+    var headerCell = ws[XLSX.utils.encode_cell({r: 0, c: c})];
+    if (headerCell && headerCell.v) {
+      var headerVal = String(headerCell.v);
+      var weekMatch = headerVal.match(/W(\d+)/);
+      if (weekMatch) {
+        weekColumns[c] = 'W' + weekMatch[1];
+      }
+    }
+  }
+  
+  if (Object.keys(weekColumns).length === 0) {
+    console.error('No week columns found');
+    return [];
+  }
+  
+  // Step 2: Parse each data row (row 2 onwards)
+  for (var r = 2; r <= range.e.r; r++) {
+    // Get row label (column 0)
+    var labelCell = ws[XLSX.utils.encode_cell({r: r, c: 0})];
+    if (!labelCell || !labelCell.v) continue;
+    
+    var label = String(labelCell.v).trim();
+    if (!label) continue;
+    
+    // Parse label: "REF Midea, pcs" or "REF RBT Total, RUB"
+    var labelMatch = label.match(/^(\S+)\s+(Midea|RBT Total|IHS),\s*(pcs|RUB)/i);
+    if (!labelMatch) continue;
+    
+    var category = labelMatch[1]; // REF, WM, etc.
+    var source = labelMatch[2].toLowerCase(); // midea, rbt total, ihs
+    var unit = labelMatch[3].toLowerCase(); // pcs, rub
+    
+    // Determine indicator name
+    var indicatorName = '';
+    if (source === 'midea') {
+      indicatorName = unit === 'pcs' ? 'Midea_Sellout_Qty' : 'Midea_Sellout_Amount';
+    } else if (source === 'rbt total') {
+      indicatorName = unit === 'pcs' ? 'RBT_Total_Qty' : 'RBT_Total_Amount';
+    } else if (source === 'ihs') {
+      indicatorName = unit === 'pcs' ? 'IHS_Market_Qty' : 'IHS_Market_Amount';
+    }
+    
+    // Step 3: Extract values for each week
+    for (var col in weekColumns) {
+      var week = weekColumns[col];
+      var valueCell = ws[XLSX.utils.encode_cell({r: r, c: parseInt(col)})];
+      var value = valueCell && valueCell.v ? parseFloat(valueCell.v) : 0;
+      
+      if (isNaN(value)) continue;
+      
+      // Determine month from week number
+      var weekNum = parseInt(week.substring(1));
+      var month = weekNum <= 13 ? 1 : weekNum <= 26 ? 4 : weekNum <= 39 ? 7 : 10;
+      
+      // Check if we already have a row for this week+category
+      var existingRow = null;
+      for (var i = 0; i < result.length; i++) {
+        if (result[i].Week === week && result[i]['BU Category'] === 'MDA' && 
+            result[i].Brand === 'MIDEA' && result[i].Model === category) {
+          existingRow = result[i];
+          break;
+        }
+      }
+      
+      if (existingRow) {
+        // Add to existing row
+        existingRow[indicatorName] = value;
+      } else {
+        // Create new row
+        var newRow = {
+          Year: 2026,
+          Month: month,
+          Week: week,
+          'BU Category': 'MDA',
+          Brand: 'MIDEA',
+          Model: category,
+          Midea_Sellout_Qty: 0,
+          Midea_Sellout_Amount: 0,
+          RBT_Total_Qty: 0,
+          RBT_Total_Amount: 0,
+          IHS_Market_Qty: 0,
+          IHS_Market_Amount: 0,
+          Midea_Stock: 0,
+          Display: 0,
+          WOI: 0,
+          API: 0
+        };
+        newRow[indicatorName] = value;
+        result.push(newRow);
+      }
+    }
+  }
+  
+  // Step 4: Calculate derived fields
+  for (var i = 0; i < result.length; i++) {
+    var row = result[i];
+    
+    // Calculate ASP
+    if (row.Midea_Sellout_Qty > 0 && row.Midea_Sellout_Amount > 0) {
+      row.Midea_ASP = row.Midea_Sellout_Amount / row.Midea_Sellout_Qty;
+    }
+    if (row.RBT_Total_Qty > 0 && row.RBT_Total_Amount > 0) {
+      row.RBT_ASP = row.RBT_Total_Amount / row.RBT_Total_Qty;
+    }
+    
+    // Calculate API (Average Price Index)
+    if (row.Midea_ASP && row.RBT_ASP && row.RBT_ASP > 0) {
+      row.API = (row.Midea_ASP / row.RBT_ASP) * 100;
+    }
+  }
+  
+  console.log('Parsed ' + result.length + ' rows from RBT Excel');
+  return result;
+}
+
+// ============ FILE UPLOAD ============
+function handleFileUpload(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  
+  // Show loading overlay
+  showLoading('Parsing file...');
+  
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var wb = XLSX.read(data, { type: 'array' });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      
+      // Smart format detection
+      var jsonData = smartParseExcel(ws);
+      
+      hideLoading();
+      
+      if (jsonData.length === 0) { alert('\u6587\u4ef6\u4e2d\u6ca1\u6709\u6570\u636e'); return; }
+
+      var required = ['Year', 'Month', 'Week', 'BU Category', 'Brand', 'Model', 'Sell-out Fact Qty'];
+      var cols = Object.keys(jsonData[0]);
+      var missing = required.filter(function(c) { return cols.indexOf(c) < 0; });
+      if (missing.length > 0) { 
+        alert('\u6587\u4ef6\u683c\u5f0f\u4e0d\u652f\u6301\uff0c\u7f3a\u5c11\u5217: ' + missing.join(', ') + 
+              '\n\n\u8bf7\u4f7f\u7528\u72ec\u7acb\u8f6c\u6362\u5de5\u5177 rbt_data_converter.py \u5904\u7406\u6b64\u6587\u4ef6'); 
+        return; 
+      }
+
+      // Data validation and type conversion
+      var numericFields = ['Year', 'Month', 'Sell-in Qty', 'Sell-out Fact Qty', 'Sell-out Plan Qty', 'Sell-out Amount (RUB)', 'Closing Stock Qty'];
+      var invalidRows = [];
+      
+      for (var i = 0; i < jsonData.length; i++) {
+        var row = jsonData[i];
+        var hasInvalid = false;
+        
+        // Convert numeric fields
+        for (var j = 0; j < numericFields.length; j++) {
+          var field = numericFields[j];
+          if (row[field] !== undefined && row[field] !== null && row[field] !== '') {
+            var numVal = parseFloat(row[field]);
+            if (isNaN(numVal)) {
+              hasInvalid = true;
+              if (invalidRows.indexOf(i + 1) < 0) invalidRows.push(i + 1);
+            } else {
+              row[field] = numVal;
+            }
+          } else if (row[field] === undefined || row[field] === null) {
+            row[field] = 0;
+          }
+        }
+      }
+      
+      // Warn about invalid data
+      if (invalidRows.length > 0) {
+        var warnMsg = '\u53d1\u73b0 ' + invalidRows.length + ' \u884c\u6570\u636e\u683c\u5f0f\u5f02\u5e38\uff08\u884c\u53f7: ' + invalidRows.slice(0, 5).join(', ');
+        if (invalidRows.length > 5) warnMsg += '...';
+        warnMsg += '\uff09\uff0c\u5df2\u81ea\u52a8\u8f6c\u6362\u6216\u7f6e\u4e3a0\u3002';
+        if (!confirm(warnMsg + '\n\u662f\u5426\u7ee7\u7eed\u4e0a\u4f20\uff1f')) return;
+      }
+
+      // Merge analysis
+      var existingWeeks = {};
+      for (var i = 0; i < currentData.length; i++) existingWeeks[currentData[i].Week] = true;
+      var uploadWeeks = {};
+      for (var i = 0; i < jsonData.length; i++) uploadWeeks[jsonData[i].Week] = true;
+      var uwList = Object.keys(uploadWeeks).sort(function(a,b){return parseInt(a.replace('W',''))-parseInt(b.replace('W',''));});
+      var newW = uwList.filter(function(w) { return !existingWeeks[w]; });
+      var updW = uwList.filter(function(w) { return existingWeeks[w]; });
+
+      var mergeInfo = '';
+      if (newW.length > 0) mergeInfo += '<div class="alert alert-success"><strong>\ud83d\udcc8 \u65b0\u589e\u5468:</strong> ' + newW.join(', ') + '</div>';
+      if (updW.length > 0) mergeInfo += '<div class="alert alert-warning"><strong>\ud83d\udd04 \u66f4\u65b0\u5468:</strong> ' + updW.join(', ') + ' (\u5c06\u8986\u76d6\u65e7\u6570\u636e)</div>';
+
+      var preview = '<div class="alert alert-info"><strong>\u6570\u636e\u9884\u89c8</strong><br>\u4e0a\u4f20\u884c\u6570: ' + jsonData.length + '<br>\u4e0a\u4f20\u5468\u4efd: ' + uwList.join(', ') + '<br>\u5f53\u524d\u6570\u636e\u884c\u6570: ' + currentData.length + '</div>' + mergeInfo;
+      preview += '<div style="max-height:200px;overflow:auto;margin-top:12px;"><table style="font-size:12px;"><thead><tr>';
+      for (var i = 0; i < cols.length; i++) preview += '<th>' + cols[i] + '</th>';
+      preview += '</tr></thead><tbody>';
+      var rows = Math.min(5, jsonData.length);
+      for (var i = 0; i < rows; i++) {
+        preview += '<tr>';
+        for (var j = 0; j < cols.length; j++) preview += '<td>' + (jsonData[i][cols[j]] || '') + '</td>';
+        preview += '</tr>';
+      }
+      preview += '</tbody></table></div>';
+
+      document.getElementById('uploadPreview').innerHTML = preview;
+      document.getElementById('uploadModal').classList.add('active');
+      window.tempUploadData = jsonData;
+    } catch (err) { alert('\u6587\u4ef6\u89e3\u6790\u5931\u8d25: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+function confirmUpload() {
+  if (!window.tempUploadData) return;
+  var newData = normalizeData(window.tempUploadData); // Bug #8 fix: Uploaded data also needs to be normalized
+
+  // Smart merge
+  var existingWeeks = {};
+  for (var i = 0; i < currentData.length; i++) existingWeeks[currentData[i].Week] = true;
+  var newWeeks = {};
+  for (var i = 0; i < newData.length; i++) newWeeks[newData[i].Week] = true;
+
+  var weeksToAdd = Object.keys(newWeeks).filter(function(w) { return !existingWeeks[w]; });
+  var weeksToUpdate = Object.keys(newWeeks).filter(function(w) { return existingWeeks[w]; });
+
+  // Remove old data for weeks being updated
+  if (weeksToUpdate.length > 0) {
+    var updSet = {};
+    for (var i = 0; i < weeksToUpdate.length; i++) updSet[weeksToUpdate[i]] = true;
+    currentData = currentData.filter(function(d) { return !updSet[d.Week]; });
+  }
+
+  // Add new data
+  currentData = currentData.concat(newData);
+
+  // Sort
+  currentData.sort(function(a, b) {
+    if (a.Year !== b.Year) return a.Year - b.Year;
+    if (a.Month !== b.Month) return a.Month - b.Month;
+    var wa = parseInt(a.Week.replace('W','')), wb = parseInt(b.Week.replace('W',''));
+    if (wa !== wb) return wa - wb;
+    if (a['BU Category'] !== b['BU Category']) return a['BU Category'] < b['BU Category'] ? -1 : 1;
+    if (a.Brand !== b.Brand) return a.Brand < b.Brand ? -1 : 1;
+    return a.Model < b.Model ? -1 : 1;
+  });
+
+  localStorage.setItem('rbt_psi_data', JSON.stringify(compressData(currentData)));
+  localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
+  
+  // Version number auto-increment
+  // incrementVersion();  // DISABLED: Use hardcoded version v24.0
+  // updateVersionDisplay();  // DISABLED: Use hardcoded version v24.0
+  
+  // Save version history
+  saveVersionHistory(weeksToAdd, weeksToUpdate);
+
+  initFilters();
+  restoreFilters();
+  updateDashboard();
+  closeModal();
+}
+
+// ============ LOADING OVERLAY ============
+function showLoading(text) {
+  document.getElementById('loadingText').textContent = text || 'Processing data...';
+  document.getElementById('loadingOverlay').classList.add('active');
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+// ============ VERSION HISTORY ============
+function loadVersionHistory() {
+  var history = JSON.parse(localStorage.getItem('rbt_psi_version_history') || '[]');
+  var container = document.getElementById('versionHistoryList');
+  
+  if (history.length === 0) {
+    container.innerHTML = '<div style="color: #9ca3af; font-size: 12px;">No update records</div>';
+    return;
+  }
+  
+  var html = '';
+  for (var i = 0; i < history.length; i++) {
+    var item = history[i];
+    html += '<div class="version-item">';
+    html += '<span class="version-time">' + item.time + '</span>';
+    html += '<span class="version-info">';
+    if (item.added && item.added.length > 0) {
+      html += '<span style="color: #10b981;">+Added: ' + item.added.join(', ') + '</span>';
+    }
+    if (item.updated && item.updated.length > 0) {
+      if (item.added && item.added.length > 0) html += ' | ';
+      html += '<span style="color: #f59e0b;">~Updated: ' + item.updated.join(', ') + '</span>';
+    }
+    html += '</span>';
+    html += '</div>';
+  }
+  
+  container.innerHTML = html;
+}
+
+function saveVersionHistory(addedWeeks, updatedWeeks) {
+  var history = JSON.parse(localStorage.getItem('rbt_psi_version_history') || '[]');
+  
+  var newItem = {
+    time: new Date().toLocaleString('zh-CN'),
+    added: addedWeeks || [],
+    updated: updatedWeeks || []
+  };
+  
+  // Add to beginning (newest first)
+  history.unshift(newItem);
+  
+  // Keep only last 5 records
+  if (history.length > 5) {
+    history = history.slice(0, 5);
+  }
+  
+  localStorage.setItem('rbt_psi_version_history', JSON.stringify(history));
+  loadVersionHistory();
+}
+
+// ============ CATEGORY SEARCH ============
+function filterCategoryOptions() {
+  var searchText = document.getElementById('categorySearchInput').value.toLowerCase();
+  var select = document.getElementById('filterCategory');
+  var options = select.options;
+  
+  for (var i = 0; i < options.length; i++) {
+    var option = options[i];
+    if (option.value === 'all') {
+      option.style.display = '';
+    } else {
+      var match = option.value.toLowerCase().indexOf(searchText) >= 0;
+      option.style.display = match ? '' : 'none';
+    }
+  }
+}
+
+function closeModal() {
+  document.getElementById('uploadModal').classList.remove('active');
+  window.tempUploadData = null;
+}
+
+function restoreSampleData() {
+  if (confirm('Are you sure you want to restore sample data? Current data will be overwritten.')) {
+    currentData = normalizeData(SAMPLE_DATA);
+    localStorage.setItem('rbt_psi_data', JSON.stringify(currentData));
+    localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
+    initFilters();
+    restoreFilters();
+    updateDashboard();
+  }
+}
+
+// Bug #6 fix: Add data compression function to reduce localStorage storage size
+function compressData(data) {
+  // Remove redundant fields, keep only necessary fields
+  return data.map(row => ({
+    y: row.Year,
+    m: row.Month,
+    w: row.Week,
+    b: row.BU,
+    c: row.Category,
+    br: row.Brand,
+    md: row.Model,
+    sq: row['Sell-out Fact Qty'] || 0,
+    sa: row['Sell-out Amount (RUB)'] || 0,
+    cs: row['Closing Stock Qty'] || 0,
+    rtq: row['RBT_Total_Qty'] || 0,
+    rta: row['RBT_Total_Amount'] || 0,
+    imq: row['IHS_Market_Qty'] || 0,
+    ima: row['IHS_Market_Amount'] || 0
+  }));
+}
+
+function decompressData(compressed) {
+  // Restore complete field names
+  return compressed.map(row => ({
+    Year: row.y,
+    Month: row.m,
+    Week: row.w,
+    BU: row.b,
+    Category: row.c,
+    Brand: row.br,
+    Model: row.md,
+    'Sell-out Fact Qty': row.sq,
+    'Sell-out Amount (RUB)': row.sa,
+    'Closing Stock Qty': row.cs,
+    'RBT_Total_Qty': row.rtq,
+    'RBT_Total_Amount': row.rta,
+    'IHS_Market_Qty': row.imq,
+    'IHS_Market_Amount': row.ima
+  }));
+}
+
+function exportData() {
+  var ws = XLSX.utils.json_to_sheet(currentData);
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data');
+  XLSX.writeFile(wb, 'rbt_psi_data_export.xlsx');
+}
+
+// ============ UTILITIES ============
+function fmtNum(n) {
+  if (n === null || n === undefined || isNaN(n)) return '--';
+  return Math.round(n).toLocaleString('ru-RU');
+}
+function fmtCur(n) {
+  var p = currentCurrency === 'USD' ? '$' : '\u20bd';
+  if (n >= 1e9) return p + (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return p + (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return p + (n / 1e3).toFixed(1) + 'K';
+  return p + fmtNum(n);
+}
+function debounce(fn, ms) {
+  var t;
+  return function() { clearTimeout(t); t = setTimeout(fn, ms); };
+}
+</script>
+</body>
+</html>
