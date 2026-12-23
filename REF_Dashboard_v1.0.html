@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>冰箱品类 Dashboard - REF Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .upload-btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .dashboard {
+            display: none;
+            padding: 30px;
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .kpi-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+        
+        .kpi-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-change {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .chart-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .chart {
+            width: 100%;
+            height: 400px;
+        }
+        
+        .filter-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .filter-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .filter-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .filter-select {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            min-width: 150px;
+        }
+        
+        .filter-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #667eea;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 冰箱品类 Dashboard</h1>
+            <p>REF Analysis - 基于 dashboard-data-aggregation skill 规范</p>
+        </div>
+        
+        <div class="upload-section" id="uploadSection">
+            <div style="margin-bottom: 20px; color: #666;">
+                请上传包含 REF sheet 的 Excel 文件
+            </div>
+            <label for="fileInput" class="upload-btn">
+                📁 选择 Excel 文件
+            </label>
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+        </div>
+        
+        <div class="dashboard" id="dashboard">
+            <div class="loading" id="loading" style="display: none;">
+                <div class="spinner"></div>
+                <div>正在处理数据...</div>
+            </div>
+            
+            <div id="content" style="display: none;">
+                <!-- 筛选器 -->
+                <div class="filter-section">
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label class="filter-label">年份</label>
+                            <select class="filter-select" id="yearFilter">
+                                <option value="all">全部年份</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">渠道</label>
+                            <select class="filter-select" id="channelFilter">
+                                <option value="all">全部渠道</option>
+                                <option value="mvideo">M.Video</option>
+                                <option value="eldorado">Eldorado</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">品牌</label>
+                            <select class="filter-select" id="brandFilter">
+                                <option value="all">全部品牌</option>
+                                <option value="midea">Midea</option>
+                                <option value="mvm">市场整体 (MVM)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- KPI 卡片 -->
+                <div class="kpi-grid" id="kpiGrid"></div>
+                
+                <!-- 图表区域 -->
+                <div class="chart-container">
+                    <div class="chart-title">📈 销售金额趋势（千卢布）</div>
+                    <div class="chart" id="amountChart"></div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">📊 销售数量趋势（件）</div>
+                    <div class="chart" id="qtyChart"></div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">🎯 市场份额趋势 (%)</div>
+                    <div class="chart" id="shareChart"></div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">💰 平均售价趋势（卢布）</div>
+                    <div class="chart" id="aspChart"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let rawData = null;
+        let processedData = null;
+        let charts = {};
+        
+        // 文件上传处理
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('content').style.display = 'none';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    // 查找 REF sheet
+                    const refSheetName = workbook.SheetNames.find(name => name.toUpperCase() === 'REF');
+                    if (!refSheetName) {
+                        alert('未找到 REF sheet，请检查文件');
+                        document.getElementById('loading').style.display = 'none';
+                        return;
+                    }
+                    
+                    const worksheet = workbook.Sheets[refSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1, defval: ''});
+                    
+                    processREFData(jsonData);
+                    
+                    document.getElementById('uploadSection').style.display = 'none';
+                    document.getElementById('dashboard').style.display = 'block';
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('content').style.display = 'block';
+                    
+                } catch (error) {
+                    console.error('处理文件时出错:', error);
+                    alert('处理文件时出错: ' + error.message);
+                    document.getElementById('loading').style.display = 'none';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+        
+        /**
+         * 处理 REF sheet 数据
+         * 按照 dashboard-data-aggregation skill 规范进行数据聚合
+         * 
+         * 数据结构说明：
+         * - MVM 渠道 = M.Video 子渠道 + Eldorado 子渠道
+         * - Midea = 美的品牌数据
+         * - 市场份额 = Midea 在各渠道中的占比
+         */
+        function processREFData(data) {
+            rawData = data;
+            
+            // 提取关键指标行
+            const indicators = {
+                // M.Video 渠道数据
+                mvideo_amount: {row: 1, name: 'M.Video 销售金额'},
+                mvideo_qty: {row: 7, name: 'M.Video 销售数量'},
+                // Eldorado 渠道数据
+                eldorado_amount: {row: 4, name: 'Eldorado 销售金额'},
+                eldorado_qty: {row: 10, name: 'Eldorado 销售数量'},
+                // MVM = M.Video + Eldorado (市场整体)
+                mvm_amount: {row: 2, name: 'MVM 销售金额 (TTL)'},
+                mvm_qty: {row: 8, name: 'MVM 销售数量 (TTL)'},
+                // 市场份额 (Midea 在 MVM 中的占比)
+                mvideo_share: {row: 3, name: 'M.Video 市场份额'},
+                eldorado_share: {row: 6, name: 'Eldorado 市场份额'},
+                // ASP 数据
+                asp_midea: {row: 20, name: 'ASP Midea'},
+                asp_mvm: {row: 21, name: 'ASP MVM'}
+            };
+            
+            // 提取周列（从第4列开始）
+            const weekColumns = [];
+            for (let col = 4; col < data[0].length; col++) {
+                const weekLabel = data[0][col];
+                if (weekLabel && String(weekLabel).startsWith('W')) {
+                    weekColumns.push({col: col, week: String(weekLabel)});
+                }
+            }
+            
+            // 构建数据结构
+            const weeklyData = [];
+            
+            weekColumns.forEach(weekInfo => {
+                // 提取各渠道数据
+                const mvideoAmount = parseFloat(data[indicators.mvideo_amount.row][weekInfo.col]) || 0;
+                const mvideoQty = parseFloat(data[indicators.mvideo_qty.row][weekInfo.col]) || 0;
+                const eldoradoAmount = parseFloat(data[indicators.eldorado_amount.row][weekInfo.col]) || 0;
+                const eldoradoQty = parseFloat(data[indicators.eldorado_qty.row][weekInfo.col]) || 0;
+                
+                // MVM = M.Video + Eldorado (市场整体)
+                // 优先使用 TTL 行的数据，如果没有则计算
+                const mvmAmount = parseFloat(data[indicators.mvm_amount.row][weekInfo.col]) || 
+                                  (mvideoAmount + eldoradoAmount);
+                const mvmQty = parseFloat(data[indicators.mvm_qty.row][weekInfo.col]) || 
+                               (mvideoQty + eldoradoQty);
+                
+                const weekData = {
+                    week: weekInfo.week,
+                    // 渠道级数据（产品级指标-累加）
+                    mvideo_amount: mvideoAmount,
+                    mvideo_qty: mvideoQty,
+                    eldorado_amount: eldoradoAmount,
+                    eldorado_qty: eldoradoQty,
+                    // MVM 市场整体数据
+                    mvm_amount: mvmAmount,
+                    mvm_qty: mvmQty,
+                    // 市场份额（市场级指标-加权平均）
+                    // 这里表示 Midea 在各渠道的市场份额
+                    mvideo_share: parseFloat(data[indicators.mvideo_share.row][weekInfo.col]) || 0,
+                    eldorado_share: parseFloat(data[indicators.eldorado_share.row][weekInfo.col]) || 0,
+                    // ASP 数据（计算级指标-加权平均）
+                    asp_midea: parseFloat(data[indicators.asp_midea.row][weekInfo.col]) || 0,
+                    asp_mvm: parseFloat(data[indicators.asp_mvm.row][weekInfo.col]) || 0
+                };
+                
+                // 计算 Midea 在各渠道的销售额（基于市场份额）
+                weekData.midea_mvideo_amount = mvideoAmount * weekData.mvideo_share;
+                weekData.midea_eldorado_amount = eldoradoAmount * weekData.eldorado_share;
+                weekData.midea_total_amount = weekData.midea_mvideo_amount + weekData.midea_eldorado_amount;
+                
+                // 计算 Midea 在各渠道的销售量（基于市场份额）
+                weekData.midea_mvideo_qty = mvideoQty * weekData.mvideo_share;
+                weekData.midea_eldorado_qty = eldoradoQty * weekData.eldorado_share;
+                weekData.midea_total_qty = weekData.midea_mvideo_qty + weekData.midea_eldorado_qty;
+                
+                weeklyData.push(weekData);
+            });
+            
+            processedData = weeklyData;
+            
+            // 更新筛选器
+            updateFilters();
+            
+            // 渲染 dashboard
+            renderDashboard();
+        }
+        
+        /**
+         * 更新筛选器选项
+         */
+        function updateFilters() {
+            // 这里可以添加年份筛选逻辑
+            // 目前简化处理，只显示全部
+        }
+        
+        /**
+         * 渲染 Dashboard
+         */
+        function renderDashboard() {
+            if (!processedData || processedData.length === 0) return;
+            
+            // 渲染 KPI 卡片
+            renderKPICards();
+            
+            // 渲染图表
+            renderAmountChart();
+            renderQtyChart();
+            renderShareChart();
+            renderASPChart();
+        }
+        
+        /**
+         * 渲染 KPI 卡片
+         */
+        function renderKPICards() {
+            const latestWeek = processedData[processedData.length - 1];
+            const previousWeek = processedData.length > 1 ? processedData[processedData.length - 2] : latestWeek;
+            
+            // 计算 Midea 整体市场份额
+            const mideaOverallShare = latestWeek.mvm_amount > 0 ? 
+                (latestWeek.midea_total_amount / latestWeek.mvm_amount) : 0;
+            const prevMideaOverallShare = previousWeek.mvm_amount > 0 ? 
+                (previousWeek.midea_total_amount / previousWeek.mvm_amount) : 0;
+            
+            const kpis = [
+                {
+                    label: 'MVM 渠道总额',
+                    value: formatNumber(latestWeek.mvm_amount / 1000000, 1) + 'M ₽',
+                    change: calculateChange(latestWeek.mvm_amount, previousWeek.mvm_amount)
+                },
+                {
+                    label: 'Midea 销售总额',
+                    value: formatNumber(latestWeek.midea_total_amount / 1000000, 1) + 'M ₽',
+                    change: calculateChange(latestWeek.midea_total_amount, previousWeek.midea_total_amount)
+                },
+                {
+                    label: 'Midea 在 MVM 渠道份额',
+                    value: (mideaOverallShare * 100).toFixed(2) + '%',
+                    change: calculateChange(mideaOverallShare, prevMideaOverallShare)
+                },
+                {
+                    label: 'Midea ASP',
+                    value: formatNumber(latestWeek.asp_midea, 0) + ' ₽',
+                    change: calculateChange(latestWeek.asp_midea, previousWeek.asp_midea)
+                }
+            ];
+            
+            const kpiGrid = document.getElementById('kpiGrid');
+            kpiGrid.innerHTML = kpis.map(kpi => `
+                <div class="kpi-card">
+                    <div class="kpi-label">${kpi.label}</div>
+                    <div class="kpi-value">${kpi.value}</div>
+                    <div class="kpi-change">${kpi.change}</div>
+                </div>
+            `).join('');
+        }
+        
+        /**
+         * 渲染销售金额趋势图
+         * 展示 MVM 渠道（含 M.Video + Eldorado）vs Midea 品牌
+         */
+        function renderAmountChart() {
+            const chart = echarts.init(document.getElementById('amountChart'));
+            charts.amount = chart;
+            
+            const weeks = processedData.map(d => d.week);
+            const mvmData = processedData.map(d => d.mvm_amount / 1000000); // 转换为百万卢布
+            const mideaData = processedData.map(d => d.midea_total_amount / 1000000);
+            
+            // 渠道对比
+            const mvideoData = processedData.map(d => d.mvideo_amount / 1000000);
+            const eldoradoData = processedData.map(d => d.eldorado_amount / 1000000);
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' + 
+                                     formatNumber(param.value, 2) + 'M ₽<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['MVM 渠道', 'Midea 品牌', 'M.Video 子渠道', 'Eldorado 子渠道'],
+                    top: 10
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: weeks
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '百万卢布',
+                    axisLabel: {
+                        formatter: function(value) {
+                            return formatNumber(value, 1) + 'M';
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: 'MVM 渠道',
+                        type: 'line',
+                        data: mvmData,
+                        smooth: true,
+                        itemStyle: {color: '#667eea'},
+                        lineStyle: {width: 3}
+                    },
+                    {
+                        name: 'Midea 品牌',
+                        type: 'line',
+                        data: mideaData,
+                        smooth: true,
+                        itemStyle: {color: '#f093fb'},
+                        lineStyle: {width: 3}
+                    },
+                    {
+                        name: 'M.Video 子渠道',
+                        type: 'bar',
+                        data: mvideoData,
+                        itemStyle: {color: 'rgba(102, 126, 234, 0.3)'},
+                        barWidth: '20%'
+                    },
+                    {
+                        name: 'Eldorado 子渠道',
+                        type: 'bar',
+                        data: eldoradoData,
+                        itemStyle: {color: 'rgba(118, 75, 162, 0.3)'},
+                        barWidth: '20%'
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        /**
+         * 渲染销售数量趋势图
+         * 展示 MVM 渠道（含 M.Video + Eldorado）vs Midea 品牌
+         */
+        function renderQtyChart() {
+            const chart = echarts.init(document.getElementById('qtyChart'));
+            charts.qty = chart;
+            
+            const weeks = processedData.map(d => d.week);
+            const mvmData = processedData.map(d => d.mvm_qty);
+            const mideaData = processedData.map(d => d.midea_total_qty);
+            
+            // 渠道对比
+            const mvideoData = processedData.map(d => d.mvideo_qty);
+            const eldoradoData = processedData.map(d => d.eldorado_qty);
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' + 
+                                     formatNumber(param.value, 0) + ' 件<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['MVM 渠道', 'Midea 品牌', 'M.Video 子渠道', 'Eldorado 子渠道'],
+                    top: 10
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: weeks
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '件数',
+                    axisLabel: {
+                        formatter: function(value) {
+                            return formatNumber(value, 0);
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: 'MVM 渠道',
+                        type: 'line',
+                        data: mvmData,
+                        smooth: true,
+                        itemStyle: {color: '#667eea'},
+                        lineStyle: {width: 3}
+                    },
+                    {
+                        name: 'Midea 品牌',
+                        type: 'line',
+                        data: mideaData,
+                        smooth: true,
+                        itemStyle: {color: '#f093fb'},
+                        lineStyle: {width: 3}
+                    },
+                    {
+                        name: 'M.Video 子渠道',
+                        type: 'bar',
+                        data: mvideoData,
+                        itemStyle: {color: 'rgba(102, 126, 234, 0.3)'},
+                        barWidth: '20%'
+                    },
+                    {
+                        name: 'Eldorado 子渠道',
+                        type: 'bar',
+                        data: eldoradoData,
+                        itemStyle: {color: 'rgba(118, 75, 162, 0.3)'},
+                        barWidth: '20%'
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        /**
+         * 渲染市场份额趋势图
+         * 展示 Midea 在 MVM 渠道中的份额
+         */
+        function renderShareChart() {
+            const chart = echarts.init(document.getElementById('shareChart'));
+            charts.share = chart;
+            
+            const weeks = processedData.map(d => d.week);
+            
+            // 计算 Midea 在各子渠道的份额
+            const mvideoShareData = processedData.map(d => d.mvideo_share * 100);
+            const eldoradoShareData = processedData.map(d => d.eldorado_share * 100);
+            
+            // 计算 Midea 在 MVM 渠道中的整体份额
+            const overallShareData = processedData.map(d => {
+                if (d.mvm_amount > 0) {
+                    return (d.midea_total_amount / d.mvm_amount) * 100;
+                }
+                return 0;
+            });
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' + 
+                                     param.value.toFixed(2) + '%<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['Midea 在 MVM 渠道整体份额', 'M.Video 子渠道份额', 'Eldorado 子渠道份额'],
+                    top: 10
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: weeks
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '百分比 (%)',
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                },
+                series: [
+                    {
+                        name: 'Midea 在 MVM 渠道整体份额',
+                        type: 'line',
+                        data: overallShareData,
+                        smooth: true,
+                        itemStyle: {color: '#f093fb'},
+                        lineStyle: {width: 3},
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                {offset: 0, color: 'rgba(240, 147, 251, 0.3)'},
+                                {offset: 1, color: 'rgba(240, 147, 251, 0.05)'}
+                            ])
+                        }
+                    },
+                    {
+                        name: 'M.Video 子渠道份额',
+                        type: 'line',
+                        data: mvideoShareData,
+                        smooth: true,
+                        itemStyle: {color: '#667eea'}
+                    },
+                    {
+                        name: 'Eldorado 子渠道份额',
+                        type: 'line',
+                        data: eldoradoShareData,
+                        smooth: true,
+                        itemStyle: {color: '#764ba2'}
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        /**
+         * 渲染 ASP 趋势图
+         */
+        function renderASPChart() {
+            const chart = echarts.init(document.getElementById('aspChart'));
+            charts.asp = chart;
+            
+            const weeks = processedData.map(d => d.week);
+            const mideaData = processedData.map(d => d.asp_midea);
+            const mvmData = processedData.map(d => d.asp_mvm);
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' + 
+                                     formatNumber(param.value, 0) + ' ₽<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['Midea', '市场平均 (MVM)'],
+                    top: 10
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: weeks
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '卢布',
+                    axisLabel: {
+                        formatter: function(value) {
+                            return formatNumber(value, 0) + '₽';
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: 'Midea',
+                        type: 'line',
+                        data: mideaData,
+                        smooth: true,
+                        itemStyle: {color: '#667eea'}
+                    },
+                    {
+                        name: '市场平均 (MVM)',
+                        type: 'line',
+                        data: mvmData,
+                        smooth: true,
+                        itemStyle: {color: '#764ba2'}
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        /**
+         * 格式化数字
+         */
+        function formatNumber(num, decimals) {
+            if (num === null || num === undefined) return '0';
+            return Number(num).toLocaleString('ru-RU', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+        
+        /**
+         * 计算变化百分比
+         */
+        function calculateChange(current, previous) {
+            if (previous === 0) return 'N/A';
+            const change = ((current - previous) / previous * 100).toFixed(2);
+            const arrow = change > 0 ? '↑' : change < 0 ? '↓' : '→';
+            const color = change > 0 ? '#4caf50' : change < 0 ? '#f44336' : '#999';
+            return `<span style="color: ${color}">${arrow} ${Math.abs(change)}%</span>`;
+        }
+        
+        // 窗口大小改变时重新调整图表
+        window.addEventListener('resize', function() {
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.resize();
+            });
+        });
+    </script>
+</body>
+</html>

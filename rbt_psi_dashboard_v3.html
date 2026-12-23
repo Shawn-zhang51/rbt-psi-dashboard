@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>RBT PSI Analysis Dashboard v3.0</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; background: #f3f4f6; color: #1f2937; line-height: 1.5; }
+
+.header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 24px 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.header h1 { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.fy-badge { background: #10b981; color: white; padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.ver-badge { font-size: 12px; opacity: 0.6; }
+.header-info { text-align: right; font-size: 13px; opacity: 0.9; }
+.header-info div { margin-bottom: 4px; }
+.subtitle { font-size: 14px; opacity: 0.95; margin-top: 4px; }
+
+.filters { background: white; padding: 14px 32px; border-bottom: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.filter-group { display: flex; flex-direction: column; gap: 3px; }
+.filter-group label { font-size: 11px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.filter-group select, .filter-group input { padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; min-width: 130px; background: white; }
+.filter-group select:focus, .filter-group input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+
+.btn { padding: 7px 14px; border: none; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #3b82f6; color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-success { background: #10b981; color: white; }
+.btn-success:hover { background: #059669; }
+.btn-warning { background: #f59e0b; color: white; }
+.btn-warning:hover { background: #d97706; }
+.btn-reset { background: #ef4444; color: white; }
+.btn-reset:hover { background: #dc2626; }
+
+.metric-toggle { display: flex; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+.metric-toggle button { padding: 7px 12px; border: none; background: white; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+.metric-toggle button.active { background: #3b82f6; color: white; }
+
+.main { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+.update-time { font-size: 12px; color: #6b7280; margin-bottom: 16px; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: white; border-radius: 8px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid; }
+.kpi-card:nth-child(1) { border-left-color: #7c3aed; }
+.kpi-card:nth-child(2) { border-left-color: #7c3aed; }
+.kpi-card:nth-child(3) { border-left-color: #10b981; }
+.kpi-card:nth-child(4) { border-left-color: #f59e0b; }
+.kpi-label { font-size: 11px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-value { font-size: 30px; font-weight: 700; color: #1f2937; margin: 4px 0; }
+.kpi-sub { font-size: 12px; color: #6b7280; }
+
+.chart-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; }
+.chart-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.chart-hint { font-size: 11px; color: #9ca3af; margin-bottom: 12px; }
+.chart { width: 100%; height: 380px; }
+
+.table-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.table-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead { background: #f9fafb; }
+th { padding: 10px 12px; text-align: left; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; }
+td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; }
+tbody tr:hover { background: #f9fafb; }
+
+.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: white; border-radius: 10px; padding: 24px; max-width: 640px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-header { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.modal-body { margin-bottom: 20px; }
+.modal-footer { display: flex; gap: 12px; justify-content: flex-end; }
+
+.alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+.alert-info { background: #dbeafe; color: #1e40af; border-left: 4px solid #3b82f6; }
+.alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid #10b981; }
+.alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid #f59e0b; }
+.alert-error { background: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; }
+
+.file-input-wrapper { position: relative; overflow: hidden; display: inline-block; }
+.file-input-wrapper input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+@media (max-width: 768px) {
+  .header { padding: 16px; }
+  .header-top { flex-direction: column; align-items: flex-start; }
+  .filters { padding: 12px 16px; }
+  .main { padding: 16px; }
+  .kpi-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span> <span class="ver-badge">v3.0</span></h1>
+    <div class="header-info">
+      <div>Data cut at <span id="dataCutWeek">--</span> · Aggregates calculated</div>
+      <div>Currency: <span id="fxRate">1 USD = 90 ₽</span></div>
+    </div>
+  </div>
+  <div class="subtitle">
+    Purchase (Sell-in) · Sell-out · Inventory |
+    <span id="metaModels">--</span> models ·
+    <span id="metaBU">--</span> BU categories ·
+    <span id="metaBrands">--</span> brands ·
+    W1–W<span id="metaWeeks">--</span>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="filter-group">
+    <label>BU Category</label>
+    <select id="filterBU"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Category</label>
+    <select id="filterCategory"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Brand</label>
+    <select id="filterBrand"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Week</label>
+    <select id="filterWeek"><option value="all">All</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Model Search</label>
+    <input type="text" id="filterModel" placeholder="逗号或空格分隔">
+  </div>
+  <div class="filter-group">
+    <label>Metric</label>
+    <div class="metric-toggle">
+      <button class="active" data-metric="qty">Qty</button>
+      <button data-metric="amount">Amount</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>Currency</label>
+    <div class="metric-toggle">
+      <button class="active" data-currency="RUB">₽ RUB</button>
+      <button data-currency="USD">$ USD</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-reset" onclick="resetFilters()">Reset filters</button>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <div class="file-input-wrapper">
+      <button class="btn btn-success">上传数据</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+    </div>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-warning" onclick="restoreSampleData()">恢复示例数据</button>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-primary" onclick="exportData()">导出当前数据</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="update-time">
+    数据更新时间: <span id="updateTime">--</span> · 数据行数: <span id="dataRows">--</span>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-in (selected weeks)</div>
+      <div class="kpi-value" id="kpiSellin">--</div>
+      <div class="kpi-sub" id="kpiSellinSub">--</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-out Fact</div>
+      <div class="kpi-value" id="kpiSellout">--</div>
+      <div class="kpi-sub" id="kpiSelloutSub">--</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-out Amount</div>
+      <div class="kpi-value" id="kpiAmount">--</div>
+      <div class="kpi-sub" id="kpiAmountSub">--</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Closing Stock / WOI</div>
+      <div class="kpi-value" id="kpiStock">--</div>
+      <div class="kpi-sub" id="kpiStockSub">--</div>
+    </div>
+  </div>
+
+  <div class="chart-container">
+    <div class="chart-title">Monthly Sell-out: Fact & ASP</div>
+    <div class="chart-hint">Bars = Sell-out Fact (qty); line = ASP (right axis) · Click a bar to filter that month</div>
+    <div id="chart" class="chart"></div>
+  </div>
+
+  <div class="table-container">
+    <div class="table-title">Monthly Detail</div>
+    <table>
+      <thead>
+        <tr><th>Period</th><th>Sell-out Fact (qty)</th><th>ASP</th></tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:40px;">暂无数据</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal" id="uploadModal">
+  <div class="modal-content">
+    <div class="modal-header">数据预览</div>
+    <div class="modal-body" id="uploadPreview"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmUpload()">确认上传</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ EMBEDDED SAMPLE DATA ============
+const SAMPLE_DATA = SAMPLE_DATA_PLACEHOLDER;
+
+// ============ GLOBAL STATE ============
+let currentData = [];
+let currentMetric = 'qty';
+let currentCurrency = 'RUB';
+let selectedMonth = null;
+let chart = null;
+const FX_RATE = 90;
+
+// ============ INITIALIZATION ============
+window.addEventListener('DOMContentLoaded', function() {
+  // Load data
+  var stored = localStorage.getItem('rbt_psi_data');
+  if (stored) {
+    try { currentData = JSON.parse(stored); }
+    catch (e) { currentData = SAMPLE_DATA; }
+  } else {
+    currentData = SAMPLE_DATA;
+  }
+
+  initFilters();
+  restoreFilters();
+  updateDashboard();
+
+  // Bind filter change events - SINGLE SELECT, simple value change
+  var filterIds = ['filterBU', 'filterCategory', 'filterBrand', 'filterWeek'];
+  for (var i = 0; i < filterIds.length; i++) {
+    document.getElementById(filterIds[i]).addEventListener('change', onFilterChange);
+  }
+
+  document.getElementById('filterModel').addEventListener('input', debounce(onFilterChange, 300));
+
+  // Metric toggle
+  var metricBtns = document.querySelectorAll('[data-metric]');
+  for (var i = 0; i < metricBtns.length; i++) {
+    metricBtns[i].addEventListener('click', function() {
+      var siblings = this.parentElement.querySelectorAll('button');
+      for (var j = 0; j < siblings.length; j++) siblings[j].classList.remove('active');
+      this.classList.add('active');
+      currentMetric = this.getAttribute('data-metric');
+      onFilterChange();
+    });
+  }
+
+  // Currency toggle
+  var curBtns = document.querySelectorAll('[data-currency]');
+  for (var i = 0; i < curBtns.length; i++) {
+    curBtns[i].addEventListener('click', function() {
+      var siblings = this.parentElement.querySelectorAll('button');
+      for (var j = 0; j < siblings.length; j++) siblings[j].classList.remove('active');
+      this.classList.add('active');
+      currentCurrency = this.getAttribute('data-currency');
+      onFilterChange();
+    });
+  }
+
+  document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+});
+
+// ============ FILTER CHANGE HANDLER ============
+function onFilterChange() {
+  saveFilters();
+  updateDashboard();
+}
+
+// ============ FILTER INIT ============
+function initFilters() {
+  var bus = unique(currentData.map(function(d) { return d['BU Category']; })).sort();
+  var categories = unique(currentData.map(function(d) { return d.Model; })).sort();
+  var brands = unique(currentData.map(function(d) { return d.Brand; })).sort();
+  var weeks = unique(currentData.map(function(d) { return d.Week; })).sort(function(a, b) {
+    return parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''));
+  });
+
+  populateSelect('filterBU', bus);
+  populateSelect('filterCategory', categories);
+  populateSelect('filterBrand', brands);
+  populateSelect('filterWeek', weeks);
+
+  // Meta
+  document.getElementById('metaModels').textContent = categories.length;
+  document.getElementById('metaBU').textContent = bus.length;
+  document.getElementById('metaBrands').textContent = brands.length;
+  document.getElementById('metaWeeks').textContent = weeks.length;
+  document.getElementById('dataCutWeek').textContent = weeks.length > 0 ? weeks[weeks.length - 1] : '--';
+
+  var updateTime = localStorage.getItem('rbt_psi_update_time');
+  document.getElementById('updateTime').textContent = updateTime || new Date().toLocaleString('zh-CN');
+  document.getElementById('dataRows').textContent = currentData.length;
+}
+
+function populateSelect(id, values) {
+  var sel = document.getElementById(id);
+  sel.innerHTML = '<option value="all">All</option>';
+  for (var i = 0; i < values.length; i++) {
+    sel.innerHTML += '<option value="' + values[i] + '">' + values[i] + '</option>';
+  }
+}
+
+function unique(arr) {
+  var seen = {};
+  var result = [];
+  for (var i = 0; i < arr.length; i++) {
+    var v = arr[i];
+    if (v && !seen[v]) { seen[v] = true; result.push(v); }
+  }
+  return result;
+}
+
+// ============ RESET ============
+function resetFilters() {
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+
+  currentMetric = 'qty';
+  currentCurrency = 'RUB';
+  selectedMonth = null;
+
+  var metricBtns = document.querySelectorAll('[data-metric]');
+  for (var i = 0; i < metricBtns.length; i++) {
+    metricBtns[i].classList.toggle('active', metricBtns[i].getAttribute('data-metric') === 'qty');
+  }
+  var curBtns = document.querySelectorAll('[data-currency]');
+  for (var i = 0; i < curBtns.length; i++) {
+    curBtns[i].classList.toggle('active', curBtns[i].getAttribute('data-currency') === 'RUB');
+  }
+
+  localStorage.removeItem('rbt_psi_filters');
+  updateDashboard();
+}
+
+// ============ FILTER PERSISTENCE ============
+function saveFilters() {
+  var state = {
+    bu: document.getElementById('filterBU').value,
+    category: document.getElementById('filterCategory').value,
+    brand: document.getElementById('filterBrand').value,
+    week: document.getElementById('filterWeek').value,
+    model: document.getElementById('filterModel').value,
+    metric: currentMetric,
+    currency: currentCurrency
+  };
+  localStorage.setItem('rbt_psi_filters', JSON.stringify(state));
+}
+
+function restoreFilters() {
+  var saved = localStorage.getItem('rbt_psi_filters');
+  if (!saved) return;
+  try {
+    var s = JSON.parse(saved);
+    if (s.bu) document.getElementById('filterBU').value = s.bu;
+    if (s.category) document.getElementById('filterCategory').value = s.category;
+    if (s.brand) document.getElementById('filterBrand').value = s.brand;
+    if (s.week) document.getElementById('filterWeek').value = s.week;
+    if (s.model) document.getElementById('filterModel').value = s.model;
+    if (s.metric) {
+      currentMetric = s.metric;
+      var btns = document.querySelectorAll('[data-metric]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-metric') === currentMetric);
+      }
+    }
+    if (s.currency) {
+      currentCurrency = s.currency;
+      var cbtns = document.querySelectorAll('[data-currency]');
+      for (var i = 0; i < cbtns.length; i++) {
+        cbtns[i].classList.toggle('active', cbtns[i].getAttribute('data-currency') === currentCurrency);
+      }
+    }
+  } catch (e) { console.error('restoreFilters error:', e); }
+}
+
+// ============ CORE FILTER LOGIC ============
+function getFilteredData() {
+  var buVal = document.getElementById('filterBU').value;
+  var catVal = document.getElementById('filterCategory').value;
+  var brandVal = document.getElementById('filterBrand').value;
+  var weekVal = document.getElementById('filterWeek').value;
+  var modelSearch = document.getElementById('filterModel').value.trim();
+
+  var result = currentData;
+
+  // BU filter
+  if (buVal !== 'all') {
+    result = result.filter(function(d) { return d['BU Category'] === buVal; });
+  }
+
+  // Category filter (Model field)
+  if (catVal !== 'all') {
+    result = result.filter(function(d) { return d.Model === catVal; });
+  }
+
+  // Brand filter
+  if (brandVal !== 'all') {
+    result = result.filter(function(d) { return d.Brand === brandVal; });
+  }
+
+  // Week filter
+  if (weekVal !== 'all') {
+    result = result.filter(function(d) { return d.Week === weekVal; });
+  }
+
+  // Model search (multi-keyword)
+  if (modelSearch) {
+    var keywords = modelSearch.split(/[,\s]+/).filter(function(k) { return k.length > 0; });
+    if (keywords.length > 0) {
+      result = result.filter(function(d) {
+        var lower = d.Model.toLowerCase();
+        for (var i = 0; i < keywords.length; i++) {
+          if (lower.indexOf(keywords[i].toLowerCase()) >= 0) return true;
+        }
+        return false;
+      });
+    }
+  }
+
+  // Month click filter
+  if (selectedMonth !== null) {
+    result = result.filter(function(d) { return d.Month === selectedMonth; });
+  }
+
+  return result;
+}
+
+// ============ DASHBOARD UPDATE ============
+function updateDashboard() {
+  var filtered = getFilteredData();
+
+  if (filtered.length === 0) {
+    showEmptyState();
+    return;
+  }
+
+  // KPI calculations
+  var sellin = 0, sellout = 0, selloutPlan = 0, amount = 0;
+  for (var i = 0; i < filtered.length; i++) {
+    sellin += (filtered[i]['Sell-in Qty'] || 0);
+    sellout += (filtered[i]['Sell-out Fact Qty'] || 0);
+    selloutPlan += (filtered[i]['Sell-out Plan Qty'] || 0);
+    amount += (filtered[i]['Sell-out Amount (RUB)'] || 0);
+  }
+
+  // Weeks in filtered data
+  var weekSet = {};
+  for (var i = 0; i < filtered.length; i++) { weekSet[filtered[i].Week] = true; }
+  var weeks = Object.keys(weekSet).sort(function(a, b) {
+    return parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''));
+  });
+  var lastWeek = weeks[weeks.length - 1] || '--';
+
+  // Stock from last week
+  var stock = 0;
+  for (var i = 0; i < filtered.length; i++) {
+    if (filtered[i].Week === lastWeek) stock += (filtered[i]['Closing Stock Qty'] || 0);
+  }
+
+  // WOI: stock / avg weekly sellout (last 4 weeks)
+  var last4 = weeks.slice(-4);
+  var last4Sellout = 0;
+  for (var i = 0; i < filtered.length; i++) {
+    if (last4.indexOf(filtered[i].Week) >= 0) {
+      last4Sellout += (filtered[i]['Sell-out Fact Qty'] || 0);
+    }
+  }
+  var avgWeekly = last4.length > 0 ? last4Sellout / last4.length : 0;
+  var woi = avgWeekly > 0 ? stock / avgWeekly : 0;
+
+  // Update KPIs
+  document.getElementById('kpiSellin').textContent = fmtNum(sellin);
+  document.getElementById('kpiSellinSub').textContent = 'units \u00B7 ' + lastWeek + ' \u00B7 ' + weeks.length + ' weeks';
+
+  document.getElementById('kpiSellout').textContent = fmtNum(sellout);
+  var achievement = selloutPlan > 0 ? Math.min((sellout / selloutPlan) * 100, 100) : 0;
+  document.getElementById('kpiSelloutSub').textContent = 'Plan ' + fmtNum(selloutPlan) + ' \u00B7 Achievement ' + achievement.toFixed(1) + '%';
+
+  var displayAmt = currentCurrency === 'USD' ? amount / FX_RATE : amount;
+  document.getElementById('kpiAmount').textContent = fmtCur(displayAmt);
+  document.getElementById('kpiAmountSub').textContent = fmtNum(displayAmt) + ' ' + currentCurrency;
+
+  document.getElementById('kpiStock').textContent = fmtNum(stock);
+  document.getElementById('kpiStockSub').textContent = 'units at ' + lastWeek + ' \u00B7 WOI ' + woi.toFixed(1) + ' weeks';
+
+  // Aggregate by month
+  var monthly = aggregateByMonth(filtered);
+  updateChart(monthly);
+  updateTable(monthly);
+}
+
+function aggregateByMonth(data) {
+  var map = {};
+  for (var i = 0; i < data.length; i++) {
+    var d = data[i];
+    var key = d.Year + '-' + String(d.Month).padStart(2, '0');
+    if (!map[key]) map[key] = { year: d.Year, month: d.Month, sellout: 0, amount: 0 };
+    map[key].sellout += (d['Sell-out Fact Qty'] || 0);
+    map[key].amount += (d['Sell-out Amount (RUB)'] || 0);
+  }
+  var result = [];
+  for (var k in map) { result.push(map[k]); }
+  result.sort(function(a, b) {
+    if (a.year !== b.year) return a.year - b.year;
+    return a.month - b.month;
+  });
+  return result;
+}
+
+function showEmptyState() {
+  document.getElementById('kpiSellin').textContent = '--';
+  document.getElementById('kpiSellinSub').textContent = '无匹配数据';
+  document.getElementById('kpiSellout').textContent = '--';
+  document.getElementById('kpiSelloutSub').textContent = '--';
+  document.getElementById('kpiAmount').textContent = '--';
+  document.getElementById('kpiAmountSub').textContent = '--';
+  document.getElementById('kpiStock').textContent = '--';
+  document.getElementById('kpiStockSub').textContent = '--';
+  if (chart) chart.clear();
+  document.getElementById('tableBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:40px;">无匹配数据</td></tr>';
+}
+
+// ============ CHART ============
+function updateChart(monthlyData) {
+  var months = [];
+  var selloutData = [];
+  var asp = [];
+  for (var i = 0; i < monthlyData.length; i++) {
+    months.push(monthlyData[i].month);
+    selloutData.push(monthlyData[i].sellout);
+    asp.push(monthlyData[i].sellout > 0 ? monthlyData[i].amount / monthlyData[i].sellout : 0);
+  }
+
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chart'));
+    chart.on('click', function(params) {
+      if (params.componentType === 'series' && params.seriesType === 'bar') {
+        var m = months[params.dataIndex];
+        selectedMonth = (selectedMonth === m) ? null : m;
+        updateDashboard();
+      }
+    });
+  }
+
+  var barData = (currentMetric === 'qty') ? selloutData : monthlyData.map(function(d) {
+    return currentCurrency === 'USD' ? d.amount / FX_RATE : d.amount;
+  });
+  var aspDisplay = asp.map(function(a) { return currentCurrency === 'USD' ? a / FX_RATE : a; });
+
+  chart.setOption({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { data: ['Sell-out Fact', 'ASP'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '15%', top: '3%', containLabel: true },
+    xAxis: { type: 'category', data: months, axisLabel: { formatter: '{value}\u6708' } },
+    yAxis: [
+      { type: 'value', name: currentMetric === 'qty' ? 'Units' : 'Amount', position: 'left' },
+      { type: 'value', name: 'ASP', position: 'right', axisLabel: { formatter: function(v) { return fmtNum(v); } } }
+    ],
+    series: [
+      {
+        name: 'Sell-out Fact', type: 'bar', data: barData,
+        itemStyle: { color: '#3b82f6' },
+        emphasis: { itemStyle: { color: '#2563eb' } }
+      },
+      {
+        name: 'ASP', type: 'line', yAxisIndex: 1, data: aspDisplay,
+        itemStyle: { color: '#f59e0b' },
+        lineStyle: { color: '#f59e0b', width: 2 },
+        symbol: 'circle', symbolSize: 6
+      }
+    ]
+  }, true);
+}
+
+// ============ TABLE ============
+function updateTable(monthlyData) {
+  var tbody = document.getElementById('tableBody');
+  if (monthlyData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:40px;">\u6682\u65e0\u6570\u636e</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < monthlyData.length; i++) {
+    var d = monthlyData[i];
+    var a = d.sellout > 0 ? d.amount / d.sellout : 0;
+    var da = currentCurrency === 'USD' ? a / FX_RATE : a;
+    html += '<tr><td>' + d.year + '-' + String(d.month).padStart(2, '0') + '</td><td>' + fmtNum(d.sellout) + '</td><td>' + fmtNum(da) + ' ' + (currentCurrency === 'USD' ? '$' : '\u20bd') + '</td></tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+// ============ FILE UPLOAD ============
+function handleFileUpload(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var wb = XLSX.read(data, { type: 'array' });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var jsonData = XLSX.utils.sheet_to_json(ws);
+      if (jsonData.length === 0) { alert('\u6587\u4ef6\u4e2d\u6ca1\u6709\u6570\u636e'); return; }
+
+      var required = ['Year', 'Month', 'Week', 'BU Category', 'Brand', 'Model', 'Sell-out Fact Qty'];
+      var cols = Object.keys(jsonData[0]);
+      var missing = required.filter(function(c) { return cols.indexOf(c) < 0; });
+      if (missing.length > 0) { alert('\u7f3a\u5c11\u5fc5\u9700\u5217: ' + missing.join(', ')); return; }
+
+      // Merge analysis
+      var existingWeeks = {};
+      for (var i = 0; i < currentData.length; i++) existingWeeks[currentData[i].Week] = true;
+      var uploadWeeks = {};
+      for (var i = 0; i < jsonData.length; i++) uploadWeeks[jsonData[i].Week] = true;
+      var uwList = Object.keys(uploadWeeks).sort(function(a,b){return parseInt(a.replace('W',''))-parseInt(b.replace('W',''));});
+      var newW = uwList.filter(function(w) { return !existingWeeks[w]; });
+      var updW = uwList.filter(function(w) { return existingWeeks[w]; });
+
+      var mergeInfo = '';
+      if (newW.length > 0) mergeInfo += '<div class="alert alert-success"><strong>\ud83d\udcc8 \u65b0\u589e\u5468:</strong> ' + newW.join(', ') + '</div>';
+      if (updW.length > 0) mergeInfo += '<div class="alert alert-warning"><strong>\ud83d\udd04 \u66f4\u65b0\u5468:</strong> ' + updW.join(', ') + ' (\u5c06\u8986\u76d6\u65e7\u6570\u636e)</div>';
+
+      var preview = '<div class="alert alert-info"><strong>\u6570\u636e\u9884\u89c8</strong><br>\u4e0a\u4f20\u884c\u6570: ' + jsonData.length + '<br>\u4e0a\u4f20\u5468\u4efd: ' + uwList.join(', ') + '<br>\u5f53\u524d\u6570\u636e\u884c\u6570: ' + currentData.length + '</div>' + mergeInfo;
+      preview += '<div style="max-height:200px;overflow:auto;margin-top:12px;"><table style="font-size:12px;"><thead><tr>';
+      for (var i = 0; i < cols.length; i++) preview += '<th>' + cols[i] + '</th>';
+      preview += '</tr></thead><tbody>';
+      var rows = Math.min(5, jsonData.length);
+      for (var i = 0; i < rows; i++) {
+        preview += '<tr>';
+        for (var j = 0; j < cols.length; j++) preview += '<td>' + (jsonData[i][cols[j]] || '') + '</td>';
+        preview += '</tr>';
+      }
+      preview += '</tbody></table></div>';
+
+      document.getElementById('uploadPreview').innerHTML = preview;
+      document.getElementById('uploadModal').classList.add('active');
+      window.tempUploadData = jsonData;
+    } catch (err) { alert('\u6587\u4ef6\u89e3\u6790\u5931\u8d25: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+function confirmUpload() {
+  if (!window.tempUploadData) return;
+  var newData = window.tempUploadData;
+
+  // Smart merge
+  var existingWeeks = {};
+  for (var i = 0; i < currentData.length; i++) existingWeeks[currentData[i].Week] = true;
+  var newWeeks = {};
+  for (var i = 0; i < newData.length; i++) newWeeks[newData[i].Week] = true;
+
+  var weeksToAdd = Object.keys(newWeeks).filter(function(w) { return !existingWeeks[w]; });
+  var weeksToUpdate = Object.keys(newWeeks).filter(function(w) { return existingWeeks[w]; });
+
+  // Remove old data for weeks being updated
+  if (weeksToUpdate.length > 0) {
+    var updSet = {};
+    for (var i = 0; i < weeksToUpdate.length; i++) updSet[weeksToUpdate[i]] = true;
+    currentData = currentData.filter(function(d) { return !updSet[d.Week]; });
+  }
+
+  // Add new data
+  currentData = currentData.concat(newData);
+
+  // Sort
+  currentData.sort(function(a, b) {
+    if (a.Year !== b.Year) return a.Year - b.Year;
+    if (a.Month !== b.Month) return a.Month - b.Month;
+    var wa = parseInt(a.Week.replace('W','')), wb = parseInt(b.Week.replace('W',''));
+    if (wa !== wb) return wa - wb;
+    if (a['BU Category'] !== b['BU Category']) return a['BU Category'] < b['BU Category'] ? -1 : 1;
+    if (a.Brand !== b.Brand) return a.Brand < b.Brand ? -1 : 1;
+    return a.Model < b.Model ? -1 : 1;
+  });
+
+  localStorage.setItem('rbt_psi_data', JSON.stringify(currentData));
+  localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
+
+  initFilters();
+  restoreFilters();
+  updateDashboard();
+  closeModal();
+
+  var msg = '\u6570\u636e\u66f4\u65b0\u6210\u529f\uff01\n';
+  if (weeksToAdd.length > 0) msg += '\u65b0\u589e: ' + weeksToAdd.join(', ') + '\n';
+  if (weeksToUpdate.length > 0) msg += '\u66f4\u65b0: ' + weeksToUpdate.join(', ');
+  alert(msg);
+}
+
+function closeModal() {
+  document.getElementById('uploadModal').classList.remove('active');
+  window.tempUploadData = null;
+}
+
+function restoreSampleData() {
+  if (confirm('\u786e\u5b9a\u8981\u6062\u590d\u793a\u4f8b\u6570\u636e\u5417\uff1f\u5f53\u524d\u6570\u636e\u5c06\u88ab\u8986\u76d6\u3002')) {
+    currentData = SAMPLE_DATA;
+    localStorage.setItem('rbt_psi_data', JSON.stringify(currentData));
+    localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
+    initFilters();
+    restoreFilters();
+    updateDashboard();
+  }
+}
+
+function exportData() {
+  var ws = XLSX.utils.json_to_sheet(currentData);
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data');
+  XLSX.writeFile(wb, 'rbt_psi_data_export.xlsx');
+}
+
+// ============ UTILITIES ============
+function fmtNum(n) {
+  if (n === null || n === undefined || isNaN(n)) return '--';
+  return Math.round(n).toLocaleString('ru-RU');
+}
+function fmtCur(n) {
+  var p = currentCurrency === 'USD' ? '$' : '\u20bd';
+  if (n >= 1e9) return p + (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return p + (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return p + (n / 1e3).toFixed(1) + 'K';
+  return p + fmtNum(n);
+}
+function debounce(fn, ms) {
+  var t;
+  return function() { clearTimeout(t); t = setTimeout(fn, ms); };
+}
+</script>
+</body>
+</html>

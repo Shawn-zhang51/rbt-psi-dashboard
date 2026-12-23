@@ -1,0 +1,994 @@
+{
+  "bi_ref_a_mvm_k_rur": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 101520.81100000007
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 116679.81200000005
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 114631.09100000007
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 94142.36499999998
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 127572.5669999999
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 177301.1310000001
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 95154.66299999993
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 114217.60999999996
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 144859.26899999988
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 166819.65200000012
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 134634.59300000017
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 214899.0200000003
+    }
+  ],
+  "bi_ref_a_midea_k_rur": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 2658.077
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 8235.918
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 15997.794999999998
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 7088.404
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 7057.637999999999
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 15886.688000000002
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 15296.56
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 9358.761
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 22352.911
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 35114.475999999995
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 17022.088
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 23940.441999999995
+    }
+  ],
+  "bi_ref_a_midea": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 2658077.0
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 8235918.0
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 15997795.0
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 7088404.0
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 7057638.0
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 15886688.0
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 15296560.0
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 9358761.0
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 22352911.0
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 35114476.0
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 17022088.0
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 23940442.0
+    }
+  ],
+  "bi_ref_a_mvm": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 104178888.00000006
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 124915730.00000004
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 130628886.00000006
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 101230768.99999997
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 134630204.9999999
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 193187819.0000001
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 110451222.99999993
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 123576370.99999996
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 167212179.99999988
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 201934128.00000015
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 151656681.00000018
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 238839462.0000003
+    }
+  ],
+  "bi_ref_q_mvm": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 1457.9999999999995
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 1680.0000000000007
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 1657.9999999999998
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 1381.9999999999998
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 2027.9999999999993
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 2731.9999999999977
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 1506.9999999999993
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 1784.0
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 2248.000000000001
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 2619.999999999998
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 2112.000000000001
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 3333.000000000003
+    }
+  ],
+  "bi_ref_q_midea": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 43.0
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 126.0
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 260.0
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 111.0
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 114.0
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 262.0
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 257.0
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 149.0
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 416.0
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 656.0
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 291.0
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 393.0
+    }
+  ],
+  "bi_ref_arp_midea": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 70512.11111111111
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 65960.19119080382
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 61566.88113136004
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 64164.60598141696
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 61725.55333742834
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 61871.5664995568
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 59508.77771897016
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 62284.57270714737
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 57180.46377896687
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 53958.192213657065
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 59808.031220876044
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 60934.160349521226
+    }
+  ],
+  "bi_ref_arp_mvm": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 69535.60890246628
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 69390.89889260234
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 68159.56853278191
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 67921.87398326589
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 63186.005609193766
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 64962.28141296771
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 62601.75490859742
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 63873.75153598421
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 63282.67485799256
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 61932.541991898936
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 63130.00052907615
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 64631.506248659556
+    }
+  ],
+  "ihs_q_percent": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 0.02449779864902285
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 0.06970246938481266
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 0.13523432799504598
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 0.07630573476300583
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 0.05320691276216059
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 0.08062811303098545
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 0.14699881023136546
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 0.07684139207607489
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 0.14035499101152135
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 0.19865798161697312
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 0.11984995113634234
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 0.10064621112849297
+    }
+  ],
+  "ihs_a_percent": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 0.022908598990719488
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 0.06600415603111032
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 0.1224402040356375
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 0.07104247128478569
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 0.0520642791590371
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 0.07648750391921007
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 0.13987738169905303
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 0.07529142452031272
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 0.12300636730620437
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 0.17300648977877858
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 0.1121540065545961
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 0.09529690115955144
+    }
+  ],
+  "m_flooring": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 72.75
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 214.0
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 322.0
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 354.5
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 316.0
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 378.2
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 497.5
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 519.25
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 546.25
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 550.25
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 517.25
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 550.0
+    }
+  ],
+  "e_flooring": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 39.75
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 104.25
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 204.75
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 255.0
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 243.75
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 290.2
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 360.0
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 380.75
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 408.5
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 428.75
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 424.75
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 442.6
+    }
+  ],
+  "ttl_flooring": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 112.5
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 318.25
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 526.75
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 609.5
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 559.75
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 668.4
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 857.5
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 900.0
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 954.75
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 979.0
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 942.0
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 992.6
+    }
+  ],
+  "mvm_stock": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 384.25
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 468.5
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 730.25
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 664.0
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 614.25
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 1057.6
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 1166.0
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 1141.5
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 1396.75
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 1398.75
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 1182.75
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 1417.4
+    }
+  ],
+  "woi": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 160.06517094017093
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 15.039459350991859
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 11.793520538199331
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 25.52199477351916
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 22.59009009009009
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 25.448298627761552
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 18.73315790958019
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 33.32844086021505
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 20.645042447873458
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 9.20275184479068
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 18.826262984224446
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 21.94592946732758
+    }
+  ],
+  "sell_woi": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "value": 0.0
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "value": 0.0
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "value": 0.0
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "value": 0.0
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "value": 0.0
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "value": 0.0
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "value": 0.0
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "value": 0.0
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "value": 0.0
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "value": 0.0
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "value": 0.0
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "value": 0.0
+    }
+  ]
+}

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄罗斯城市多维信息库 v8.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            overflow-x: hidden;
+        }
+        .app-container { display: flex; flex-direction: column; height: 100vh; }
+
+        /* ===== 顶部导航 ===== */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .nav-title { font-size: 20px; font-weight: 600; }
+        .nav-subtitle { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+        .lang-switcher { display: flex; gap: 8px; }
+        .lang-btn {
+            padding: 6px 14px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .lang-btn.active { background: rgba(255,255,255,0.3); font-weight: 600; }
+
+        /* ===== 主内容区 ===== */
+        .main-content { flex: 1; display: flex; overflow: hidden; }
+
+        /* ===== 左侧城市列表 ===== */
+        .city-list-panel {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+            overflow-y: auto;
+        }
+        .panel-header {
+            padding: 16px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .search-box {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+        .search-input:focus { border-color: #667eea; }
+        .city-item {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f3f5;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .city-item:hover { background: #f8f9fa; }
+        .city-item.active {
+            background: #e7f0ff;
+            border-left: 3px solid #667eea;
+        }
+        .city-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 4px;
+        }
+        .city-meta {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        /* ===== 右侧详情区 ===== */
+        .detail-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+        .city-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 32px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        .city-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .city-subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 16px;
+        }
+        .city-stats {
+            display: flex;
+            gap: 32px;
+            margin-top: 20px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .stat-label {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+
+        /* ===== 维度标签 ===== */
+        .dimension-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .dim-tab {
+            padding: 10px 20px;
+            border: 2px solid #e9ecef;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #495057;
+            transition: all 0.3s;
+        }
+        .dim-tab:hover { border-color: #667eea; }
+        .dim-tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        /* ===== 信息卡片 ===== */
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #667eea;
+        }
+        .info-content {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #495057;
+        }
+        .info-content p {
+            margin-bottom: 12px;
+        }
+        .info-content strong {
+            color: #212529;
+        }
+
+        /* ===== 企业列表 ===== */
+        .company-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 12px;
+        }
+        .company-item {
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        .company-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 4px;
+        }
+        .company-industry {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        /* ===== 数据表格 ===== */
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .data-item {
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .data-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 6px;
+        }
+        .data-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #212529;
+        }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 10001;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success { background: #51cf66; }
+        .toast.info { background: #667eea; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="toast-container" id="toast-container"></div>
+
+    <div class="app-container">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <div>
+                <div class="nav-title">俄罗斯城市多维信息库</div>
+                <div class="nav-subtitle">Russia City Multi-Dimensional Information Database v8.0</div>
+            </div>
+            <div class="lang-switcher">
+                <button class="lang-btn active" data-lang="zh-CN">中文</button>
+                <button class="lang-btn" data-lang="en">English</button>
+                <button class="lang-btn" data-lang="ru">Русский</button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧城市列表 -->
+            <div class="city-list-panel">
+                <div class="panel-header">城市列表（15个）</div>
+                <div class="search-box">
+                    <input type="text" class="search-input" placeholder="搜索城市..." oninput="filterCities(this.value)">
+                </div>
+                <div id="city-list"></div>
+            </div>
+
+            <!-- 右侧详情区 -->
+            <div class="detail-panel" id="detail-panel">
+                <!-- 动态内容 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+    'use strict';
+
+    // ========== 城市数据（15个城市，7个维度） ==========
+    const CITIES = [
+        {
+            id: 'MOW',
+            name_zh: '莫斯科',
+            name_en: 'Moscow',
+            name_ru: 'Москва',
+            population: 12600000,
+            area: 2511,
+            founded: 1147,
+            region: '中央联邦区',
+            economy: {
+                gdp: '22.5万亿卢布',
+                gdpPerCapita: '178万卢布',
+                mainIndustries: '金融服务、信息技术、能源贸易、制造业、零售业',
+                economicStatus: '俄罗斯经济中心，贡献全国GDP的20%以上。拥有最多的跨国公司总部和金融机构。',
+                avgIncome: '95,000卢布/月'
+            },
+            politics: {
+                status: '俄罗斯联邦首都',
+                importance: '政治、经济、文化中心，总统府、政府大楼、联邦委员会所在地',
+                administrativeLevel: '联邦直辖市',
+                description: '作为首都，莫斯科是俄罗斯政治决策的核心，所有重大国家政策均在此制定。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均18-20°C，冬季平均-10~-15°C',
+                precipitation: '年降水量700mm',
+                seasons: '四季分明，冬季漫长（11月-3月），夏季短暂（6月-8月）',
+                characteristics: '大陆性气候显著，温差大，降雪量大，积雪期长达5个月'
+            },
+            history: {
+                founding: '1147年由尤里·多尔戈鲁基建立',
+                keyEvents: [
+                    '1147年：首次见于文献记载',
+                    '1326年：成为俄罗斯东正教中心',
+                    '1480年：摆脱蒙古统治',
+                    '1812年：拿破仑入侵，莫斯科大火',
+                    '1918年：成为苏联首都',
+                    '1991年：成为俄罗斯联邦首都'
+                ],
+                description: '莫斯科有800多年历史，经历了蒙古统治、沙俄时代、苏联时期，是俄罗斯历史的缩影。'
+            },
+            culture: {
+                landmarks: ['红场', '克里姆林宫', '圣瓦西里大教堂', '莫斯科大剧院', '特列季亚科夫画廊'],
+                traditions: '东正教文化深厚，保留大量宗教节日传统。俄罗斯芭蕾、古典音乐的发源地。',
+                lifestyle: '生活节奏快，夜生活丰富。咖啡馆文化盛行，公园绿地众多。',
+                description: '莫斯科是俄罗斯文化的心脏，拥有世界顶级的博物馆、剧院和艺术画廊。'
+            },
+            companies: [
+                { name: 'Gazprom', industry: '能源（天然气）' },
+                { name: 'Rosneft', industry: '能源（石油）' },
+                { name: 'Sberbank', industry: '金融服务' },
+                { name: 'Yandex', industry: '互联网科技' },
+                { name: 'Lukoil', industry: '能源（石油）' },
+                { name: 'Aeroflot', industry: '航空运输' },
+                { name: 'Rostelecom', industry: '电信' },
+                { name: 'Norilsk Nickel', industry: '矿业冶金' }
+            ]
+        },
+        {
+            id: 'SPE',
+            name_zh: '圣彼得堡',
+            name_en: 'Saint Petersburg',
+            name_ru: 'Санкт-Петербург',
+            population: 5400000,
+            area: 1439,
+            founded: 1703,
+            region: '西北联邦区',
+            economy: {
+                gdp: '6.8万亿卢布',
+                gdpPerCapita: '126万卢布',
+                mainIndustries: '造船、机械制造、旅游业、港口物流、信息技术',
+                economicStatus: '俄罗斯第二大城市，重要的工业中心和波罗的海港口城市。',
+                avgIncome: '72,000卢布/月'
+            },
+            politics: {
+                status: '联邦直辖市',
+                importance: '俄罗斯"北方首都"，宪法法院所在地，重要的文化和外交中心',
+                administrativeLevel: '联邦直辖市',
+                description: '圣彼得堡是俄罗斯通往欧洲的窗口，具有重要的战略地位和外交功能。'
+            },
+            climate: {
+                type: '温带大陆性湿润气候',
+                temperature: '夏季平均18°C，冬季平均-8°C',
+                precipitation: '年降水量660mm',
+                seasons: '夏季温和，冬季较莫斯科温暖，多阴天',
+                characteristics: '受波罗的海影响，气候相对温和，多雨多雾，有"白夜"现象（6月）'
+            },
+            history: {
+                founding: '1703年由彼得大帝建立',
+                keyEvents: [
+                    '1703年：彼得大帝建城',
+                    '1712-1918年：俄罗斯帝国首都',
+                    '1914年：改名彼得格勒',
+                    '1924年：改名列宁格勒',
+                    '1941-1944年：列宁格勒围城战（872天）',
+                    '1991年：恢复圣彼得堡名称'
+                ],
+                description: '圣彼得堡有300多年历史，曾是俄罗斯帝国首都200多年，被称为"北方威尼斯"。'
+            },
+            culture: {
+                landmarks: ['冬宫（艾尔米塔什博物馆）', '彼得保罗要塞', '涅瓦大街', '伊萨基辅大教堂', '俄罗斯博物馆'],
+                traditions: '欧洲文化氛围浓厚，古典音乐、芭蕾舞传统深厚。白夜节是重要文化盛事。',
+                lifestyle: '文化气息浓厚，生活节奏比莫斯科慢。咖啡馆、书店众多，艺术氛围浓郁。',
+                description: '圣彼得堡是俄罗斯的文化之都，拥有世界最大的博物馆之一艾尔米塔什。'
+            },
+            companies: [
+                { name: 'Gazprom Neft', industry: '能源（石油）' },
+                { name: 'United Shipbuilding Corporation', industry: '造船' },
+                { name: 'Saint Petersburg Port', industry: '港口物流' },
+                { name: 'Baltic Plant', industry: '造船' },
+                { name: 'Leningradsky Metallichesky Zavod', industry: '机械制造' }
+            ]
+        },
+        {
+            id: 'NVS',
+            name_zh: '新西伯利亚',
+            name_en: 'Novosibirsk',
+            name_ru: 'Новосибирск',
+            population: 1600000,
+            area: 505,
+            founded: 1893,
+            region: '西伯利亚联邦区',
+            economy: {
+                gdp: '1.8万亿卢布',
+                gdpPerCapita: '112万卢布',
+                mainIndustries: '机械制造、冶金、化工、科技研发、交通运输',
+                economicStatus: '西伯利亚地区最大的经济中心，重要的工业和科技基地。',
+                avgIncome: '58,000卢布/月'
+            },
+            politics: {
+                status: '新西伯利亚州首府',
+                importance: '西伯利亚联邦区行政中心，重要的区域政治中心',
+                administrativeLevel: '州首府',
+                description: '作为西伯利亚最大城市，是新西伯利亚州的政治、经济、文化中心。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均19°C，冬季平均-19°C',
+                precipitation: '年降水量460mm',
+                seasons: '冬季漫长严寒（11月-3月），夏季短暂温暖',
+                characteristics: '典型的大陆性气候，温差极大，冬季可达-40°C，夏季可达35°C'
+            },
+            history: {
+                founding: '1893年因西伯利亚铁路建设而建立',
+                keyEvents: [
+                    '1893年：作为铁路枢纽建立',
+                    '1903年：西伯利亚铁路全线通车',
+                    '1957年：建立阿卡杰姆戈罗多克科学城',
+                    '1962年：人口突破100万'
+                ],
+                description: '新西伯利亚是俄罗斯最年轻的大城市之一，因铁路而兴，因科技而盛。'
+            },
+            culture: {
+                landmarks: ['新西伯利亚歌剧院', '阿卡杰姆戈罗多克科学城', '西伯利亚动物园', '中央公园'],
+                traditions: '科技文化氛围浓厚，学术活动频繁。保留西伯利亚地区的传统习俗。',
+                lifestyle: '生活节奏适中，物价相对较低。重视教育和科研，居民受教育程度高。',
+                description: '新西伯利亚是西伯利亚的文化和科技中心，拥有世界闻名的科学城。'
+            },
+            companies: [
+                { name: 'Siberian Generating Company', industry: '能源' },
+                { name: 'Novosibirsk Aviation Plant', industry: '航空制造' },
+                { name: 'Sibmost', industry: '桥梁建设' },
+                { name: 'Novosibirsk Chemical Concentrates Plant', industry: '化工' }
+            ]
+        },
+        {
+            id: 'EKB',
+            name_zh: '叶卡捷琳堡',
+            name_en: 'Yekaterinburg',
+            name_ru: 'Екатеринбург',
+            population: 1500000,
+            area: 468,
+            founded: 1723,
+            region: '乌拉尔联邦区',
+            economy: {
+                gdp: '2.1万亿卢布',
+                gdpPerCapita: '140万卢布',
+                mainIndustries: '冶金、机械制造、化工、珠宝加工、物流',
+                economicStatus: '乌拉尔地区经济中心，俄罗斯重要的工业基地，被称为"俄罗斯的工业心脏"。',
+                avgIncome: '62,000卢布/月'
+            },
+            politics: {
+                status: '斯维尔德洛夫斯克州首府',
+                importance: '乌拉尔联邦区行政中心，重要的区域政治和经济中心',
+                administrativeLevel: '州首府',
+                description: '位于欧亚交界处，是连接欧洲和亚洲的重要枢纽城市。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均18°C，冬季平均-15°C',
+                precipitation: '年降水量530mm',
+                seasons: '四季分明，冬季寒冷，夏季温暖',
+                characteristics: '位于乌拉尔山脉东麓，气候较为干燥，温差较大'
+            },
+            history: {
+                founding: '1723年由彼得大帝下令建立',
+                keyEvents: [
+                    '1723年：建立冶金工厂',
+                    '19世纪：成为乌拉尔工业中心',
+                    '1918年：末代沙皇尼古拉二世在此被处决',
+                    '1924年：改名斯维尔德洛夫斯克',
+                    '1991年：恢复叶卡捷琳堡名称'
+                ],
+                description: '叶卡捷琳堡有300年历史，是俄罗斯重要的工业城市，因末代沙皇事件而闻名。'
+            },
+            culture: {
+                landmarks: ['滴血大教堂', '叶卡捷琳堡电视塔', '欧亚边界纪念碑', '乌拉尔矿业大学'],
+                traditions: '工业文化深厚，矿工节是重要节日。保留乌拉尔地区的传统手工艺。',
+                lifestyle: '生活节奏较快，工业氛围浓厚。居民勤劳朴实，重视技术教育。',
+                description: '叶卡捷琳堡是乌拉尔地区的文化中心，融合了工业文明和自然风光。'
+            },
+            companies: [
+                { name: 'UMMC (Ural Mining and Metallurgical Company)', industry: '矿业冶金' },
+                { name: 'Evraz Group', industry: '钢铁' },
+                { name: 'Uralmash', industry: '重型机械' },
+                { name: 'Russian Copper Company', industry: '铜业' }
+            ]
+        },
+        {
+            id: 'KZN',
+            name_zh: '喀山',
+            name_en: 'Kazan',
+            name_ru: 'Казань',
+            population: 1250000,
+            area: 425,
+            founded: 1005,
+            region: '伏尔加联邦区',
+            economy: {
+                gdp: '1.4万亿卢布',
+                gdpPerCapita: '112万卢布',
+                mainIndustries: '石油化工、机械制造、航空、食品加工、IT',
+                economicStatus: '鞑靼斯坦共和国首都，俄罗斯重要的石化工业中心和IT产业基地。',
+                avgIncome: '55,000卢布/月'
+            },
+            politics: {
+                status: '鞑靼斯坦共和国首都',
+                importance: '鞑靼斯坦共和国政治中心，俄罗斯重要的民族自治区域中心',
+                administrativeLevel: '共和国首都',
+                description: '是俄罗斯鞑靼族的政治文化中心，民族自治的典范城市。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均20°C，冬季平均-14°C',
+                precipitation: '年降水量550mm',
+                seasons: '四季分明，夏季温暖，冬季寒冷',
+                characteristics: '位于伏尔加河畔，气候相对温和，受河流调节'
+            },
+            history: {
+                founding: '1005年左右建立',
+                keyEvents: [
+                    '1005年：伏尔加保加利亚人建立',
+                    '1236年：被蒙古人征服',
+                    '1552年：伊凡雷帝征服喀山汗国',
+                    '1920年：成为鞑靼自治共和国首都',
+                    '2005年：建城1000周年庆典'
+                ],
+                description: '喀山有1000多年历史，是俄罗斯最古老的城市之一，融合了突厥和斯拉夫文化。'
+            },
+            culture: {
+                landmarks: ['喀山克里姆林宫', '库尔谢里夫清真寺', '农业宫', '喀山体育场'],
+                traditions: '伊斯兰文化和东正教文化并存。鞑靼传统节日和俄罗斯节日共同庆祝。',
+                lifestyle: '多元文化交融，生活和谐。居民热情好客，美食文化丰富（鞑靼菜、俄罗斯菜）。',
+                description: '喀山是俄罗斯多元文化的典范，鞑靼文化和俄罗斯文化和谐共存。'
+            },
+            companies: [
+                { name: 'Tatneft', industry: '石油化工' },
+                { name: 'Kazan Helicopter Plant', industry: '航空制造' },
+                { name: 'Kazanorgsintez', industry: '化工' },
+                { name: 'TAIF Group', industry: '多元化' }
+            ]
+        },
+        {
+            id: 'GOJ',
+            name_zh: '下诺夫哥罗德',
+            name_en: 'Nizhny Novgorod',
+            name_ru: 'Нижний Новгород',
+            population: 1250000,
+            area: 466,
+            founded: 1221,
+            region: '伏尔加联邦区',
+            economy: {
+                gdp: '1.3万亿卢布',
+                gdpPerCapita: '104万卢布',
+                mainIndustries: '汽车制造、造船、IT、化工、机械制造',
+                economicStatus: '伏尔加地区重要工业中心，俄罗斯汽车工业重镇（GAZ汽车厂所在地）。',
+                avgIncome: '52,000卢布/月'
+            },
+            politics: {
+                status: '下诺夫哥罗德州首府',
+                importance: '伏尔加联邦区重要城市，历史上是俄罗斯重要的贸易中心',
+                administrativeLevel: '州首府',
+                description: '位于伏尔加河和奥卡河交汇处，是重要的水陆交通枢纽。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均19°C，冬季平均-12°C',
+                precipitation: '年降水量600mm',
+                seasons: '四季分明，冬季较莫斯科温暖',
+                characteristics: '位于伏尔加河畔，气候受河流调节，相对温和'
+            },
+            history: {
+                founding: '1221年建立',
+                keyEvents: [
+                    '1221年：建立作为边境要塞',
+                    '1612年：米宁和波扎尔斯基组织民兵解放莫斯科',
+                    '1817年：建立全俄最大的集市',
+                    '1932-1990年：改名高尔基市',
+                    '1991年：恢复下诺夫哥罗德名称'
+                ],
+                description: '下诺夫哥罗德有800年历史，是俄罗斯重要的商业和工业城市。'
+            },
+            culture: {
+                landmarks: ['下诺夫哥罗德克里姆林宫', '米宁和波扎尔斯基纪念碑', '伏尔加河缆车', '高尔基故居'],
+                traditions: '商业文化深厚，保留集市传统。重视爱国主义教育和历史传承。',
+                lifestyle: '生活节奏适中，物价相对较低。居民友善，重视家庭和社区。',
+                description: '下诺夫哥罗德是俄罗斯历史名城，以爱国主义传统和商业精神著称。'
+            },
+            companies: [
+                { name: 'GAZ Group', industry: '汽车制造' },
+                { name: 'Krasnoye Sormovo Shipyard', industry: '造船' },
+                { name: 'Nizhny Novgorod Oil Refinery', industry: '石油化工' }
+            ]
+        },
+        {
+            id: 'CEB',
+            name_zh: '车里雅宾斯克',
+            name_en: 'Chelyabinsk',
+            name_ru: 'Челябинск',
+            population: 1200000,
+            area: 486,
+            founded: 1736,
+            region: '乌拉尔联邦区',
+            economy: {
+                gdp: '1.1万亿卢布',
+                gdpPerCapita: '92万卢布',
+                mainIndustries: '冶金、机械制造、化工、建材',
+                economicStatus: '乌拉尔地区重要工业城市，俄罗斯钢铁和冶金工业中心。',
+                avgIncome: '48,000卢布/月'
+            },
+            politics: {
+                status: '车里雅宾斯克州首府',
+                importance: '乌拉尔地区重要的工业和政治中心',
+                administrativeLevel: '州首府',
+                description: '是乌拉尔工业带的重要组成部分，以重工业著称。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均19°C，冬季平均-16°C',
+                precipitation: '年降水量450mm',
+                seasons: '四季分明，冬季寒冷干燥',
+                characteristics: '大陆性气候显著，温差大，降水较少'
+            },
+            history: {
+                founding: '1736年建立',
+                keyEvents: [
+                    '1736年：建立要塞',
+                    '19世纪：发展为工业城市',
+                    '2013年：车里雅宾斯克陨石事件'
+                ],
+                description: '车里雅宾斯克是乌拉尔地区重要的工业城市，因2013年陨石事件而闻名世界。'
+            },
+            culture: {
+                landmarks: ['车里雅宾斯克陨石湖', '基洛夫广场', '地方志博物馆'],
+                traditions: '工业文化深厚，工人阶级传统。重视体育和健身。',
+                lifestyle: '生活节奏较快，工业氛围浓厚。居民勤劳朴实。',
+                description: '车里雅宾斯克是典型的乌拉尔工业城市，以坚韧的工人精神著称。'
+            },
+            companies: [
+                { name: 'Mechel', industry: '钢铁' },
+                { name: 'Chelyabinsk Metallurgical Plant', industry: '冶金' },
+                { name: 'Chelyabinsk Tractor Plant', industry: '机械制造' }
+            ]
+        },
+        {
+            id: 'KUY',
+            name_zh: '萨马拉',
+            name_en: 'Samara',
+            name_ru: 'Самара',
+            population: 1150000,
+            area: 541,
+            founded: 1586,
+            region: '伏尔加联邦区',
+            economy: {
+                gdp: '1.2万亿卢布',
+                gdpPerCapita: '104万卢布',
+                mainIndustries: '航空航天、汽车制造、石油化工、食品加工',
+                economicStatus: '伏尔加地区重要工业城市，俄罗斯航空航天工业中心。',
+                avgIncome: '50,000卢布/月'
+            },
+            politics: {
+                status: '萨马拉州首府',
+                importance: '伏尔加地区重要的工业和政治中心',
+                administrativeLevel: '州首府',
+                description: '是俄罗斯重要的航天工业基地，苏联时期是封闭城市。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均21°C，冬季平均-12°C',
+                precipitation: '年降水量500mm',
+                seasons: '夏季温暖，冬季寒冷',
+                characteristics: '大陆性气候，夏季较热，冬季较冷'
+            },
+            history: {
+                founding: '1586年建立',
+                keyEvents: [
+                    '1586年：建立作为边境要塞',
+                    '1935-1991年：改名古比雪夫',
+                    '苏联时期：封闭的航天工业城市',
+                    '1991年：恢复萨马拉名称'
+                ],
+                description: '萨马拉是俄罗斯重要的航天工业城市，苏联时期曾是封闭城市。'
+            },
+            culture: {
+                landmarks: ['萨马拉航天博物馆', '伏尔加河畔', '斯大林防空洞', '萨马拉艺术博物馆'],
+                traditions: '航天文化浓厚，航天日是重要节日。保留伏尔加地区的传统。',
+                lifestyle: '生活节奏适中，居民友善。重视教育和科技。',
+                description: '萨马拉是俄罗斯的航天之都，以航天工业和科技传统著称。'
+            },
+            companies: [
+                { name: 'Progress Rocket Space Centre', industry: '航天' },
+                { name: 'AvtoVAZ', industry: '汽车制造' },
+                { name: 'Samara Metallurgical Plant', industry: '冶金' }
+            ]
+        },
+        {
+            id: 'ROV',
+            name_zh: '顿河畔罗斯托夫',
+            name_en: 'Rostov-on-Don',
+            name_ru: 'Ростов-на-Дону',
+            population: 1130000,
+            area: 348,
+            founded: 1749,
+            region: '南部联邦区',
+            economy: {
+                gdp: '1.0万亿卢布',
+                gdpPerCapita: '88万卢布',
+                mainIndustries: '农业机械、食品加工、化工、港口物流',
+                economicStatus: '俄罗斯南部重要经济中心，重要的农业和港口城市。',
+                avgIncome: '45,000卢布/月'
+            },
+            politics: {
+                status: '罗斯托夫州首府',
+                importance: '南部联邦区行政中心，俄罗斯南部重要的政治和经济中心',
+                administrativeLevel: '州首府',
+                description: '是俄罗斯南部的门户城市，靠近乌克兰边境，战略地位重要。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均23°C，冬季平均-3°C',
+                precipitation: '年降水量640mm',
+                seasons: '夏季炎热，冬季温和',
+                characteristics: '气候温和，夏季较长，冬季较短且温和'
+            },
+            history: {
+                founding: '1749年建立',
+                keyEvents: [
+                    '1749年：建立海关和要塞',
+                    '19世纪：发展为商业和工业中心',
+                    '二战期间：被德国占领',
+                    '战后：重建和发展'
+                ],
+                description: '顿河畔罗斯托夫是俄罗斯南部的重要城市，以商业和农业著称。'
+            },
+            culture: {
+                landmarks: ['顿河畔', '罗斯托夫克里姆林宫', '大剧院', '哥萨克博物馆'],
+                traditions: '哥萨克文化浓厚，保留哥萨克传统和节日。农业文化深厚。',
+                lifestyle: '生活节奏较慢，气候宜人。居民热情好客，重视家庭。',
+                description: '顿河畔罗斯托夫是俄罗斯南部的文化中心，以哥萨克传统和温暖气候著称。'
+            },
+            companies: [
+                { name: 'Rostselmash', industry: '农业机械' },
+                { name: 'Rostov Port', industry: '港口物流' },
+                { name: 'Don-Tobacco', industry: '烟草' }
+            ]
+        },
+        {
+            id: 'UFA',
+            name_zh: '乌法',
+            name_en: 'Ufa',
+            name_ru: 'Уфа',
+            population: 1130000,
+            area: 708,
+            founded: 1574,
+            region: '伏尔加联邦区',
+            economy: {
+                gdp: '1.1万亿卢布',
+                gdpPerCapita: '97万卢布',
+                mainIndustries: '石油化工、机械制造、食品加工、能源',
+                economicStatus: '巴什科尔托斯坦共和国首都，俄罗斯重要的石化工业中心。',
+                avgIncome: '48,000卢布/月'
+            },
+            politics: {
+                status: '巴什科尔托斯坦共和国首都',
+                importance: '巴什科尔托斯坦共和国政治中心，重要的民族自治区域中心',
+                administrativeLevel: '共和国首都',
+                description: '是俄罗斯巴什基尔族的政治文化中心。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均19°C，冬季平均-15°C',
+                precipitation: '年降水量550mm',
+                seasons: '四季分明，冬季寒冷',
+                characteristics: '大陆性气候，温差较大'
+            },
+            history: {
+                founding: '1574年建立',
+                keyEvents: [
+                    '1574年：建立要塞',
+                    '1922年：成为巴什基尔自治共和国首都',
+                    '二战期间：大量工厂迁入，工业快速发展'
+                ],
+                description: '乌法是巴什基尔共和国的首都，融合了巴什基尔文化和俄罗斯文化。'
+            },
+            culture: {
+                landmarks: ['乌法克里姆林宫', '列宁广场', '巴什基尔国家博物馆', '清真寺'],
+                traditions: '巴什基尔文化和伊斯兰文化深厚。保留游牧民族传统。',
+                lifestyle: '生活节奏适中，居民友善。重视传统文化和家庭。',
+                description: '乌法是巴什基尔文化的中心，以多元文化和蜂蜜产业著称。'
+            },
+            companies: [
+                { name: 'Bashneft', industry: '石油化工' },
+                { name: 'Ufa Engine-Building Plant', industry: '机械制造' },
+                { name: 'Gazprom Neftekhim Ufa', industry: '石化' }
+            ]
+        },
+        {
+            id: 'KRK',
+            name_zh: '克拉斯诺亚尔斯克',
+            name_en: 'Krasnoyarsk',
+            name_ru: 'Красноярск',
+            population: 1080000,
+            area: 354,
+            founded: 1628,
+            region: '西伯利亚联邦区',
+            economy: {
+                gdp: '1.3万亿卢布',
+                gdpPerCapita: '120万卢布',
+                mainIndustries: '有色金属冶炼、能源、木材加工、机械制造',
+                economicStatus: '西伯利亚重要工业中心，俄罗斯铝业和能源工业重镇。',
+                avgIncome: '55,000卢布/月'
+            },
+            politics: {
+                status: '克拉斯诺亚尔斯克边疆区首府',
+                importance: '西伯利亚地区重要的政治和经济中心',
+                administrativeLevel: '边疆区首府',
+                description: '是西伯利亚地区重要的行政中心，管辖面积广阔。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均19°C，冬季平均-18°C',
+                precipitation: '年降水量480mm',
+                seasons: '冬季漫长严寒，夏季短暂温暖',
+                characteristics: '典型的大陆性气候，温差极大'
+            },
+            history: {
+                founding: '1628年建立',
+                keyEvents: [
+                    '1628年：建立军事要塞',
+                    '19世纪：成为西伯利亚贸易中心',
+                    '苏联时期：工业快速发展'
+                ],
+                description: '克拉斯诺亚尔斯克是西伯利亚重要的历史城市，以有色金属工业著称。'
+            },
+            culture: {
+                landmarks: ['斯托尔贝自然保护区', '叶尼塞河畔', '克拉斯诺亚尔斯克剧院', '地方志博物馆'],
+                traditions: '西伯利亚传统文化深厚。重视自然保护和户外活动。',
+                lifestyle: '生活节奏较慢，居民重视自然和家庭。冬季运动盛行。',
+                description: '克拉斯诺亚尔斯克是西伯利亚的自然之都，以壮丽的自然景观著称。'
+            },
+            companies: [
+                { name: 'Rusal (Krasnoyarsk Aluminum Smelter)', industry: '铝业' },
+                { name: 'Krasnoyarsk Hydroelectric Plant', industry: '能源' },
+                { name: 'Polyus Gold', industry: '黄金开采' }
+            ]
+        },
+        {
+            id: 'PRM',
+            name_zh: '彼尔姆',
+            name_en: 'Perm',
+            name_ru: 'Пермь',
+            population: 1050000,
+            area: 511,
+            founded: 1723,
+            region: '乌拉尔联邦区',
+            economy: {
+                gdp: '0.9万亿卢布',
+                gdpPerCapita: '86万卢布',
+                mainIndustries: '石油化工、机械制造、军工、木材加工',
+                economicStatus: '乌拉尔地区重要工业城市，俄罗斯重要的军工和石化基地。',
+                avgIncome: '46,000卢布/月'
+            },
+            politics: {
+                status: '彼尔姆边疆区首府',
+                importance: '乌拉尔地区重要的政治和经济中心',
+                administrativeLevel: '边疆区首府',
+                description: '是乌拉尔地区重要的行政中心，以军工产业著称。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均18°C，冬季平均-15°C',
+                precipitation: '年降水量580mm',
+                seasons: '四季分明，冬季寒冷',
+                characteristics: '大陆性气候，温差较大'
+            },
+            history: {
+                founding: '1723年建立',
+                keyEvents: [
+                    '1723年：建立工业定居点',
+                    '19世纪：发展为工业城市',
+                    '苏联时期：重要的军工基地（封闭城市）',
+                    '1940-1957年：改名莫洛托夫'
+                ],
+                description: '彼尔姆是乌拉尔重要的工业城市，苏联时期曾是封闭的军工城市。'
+            },
+            culture: {
+                landmarks: ['彼尔姆歌剧芭蕾舞剧院', '卡马河畔', '彼尔姆36劳改营博物馆', '当代艺术博物馆'],
+                traditions: '工业文化深厚，保留苏联时期的工业遗产。当代艺术发展迅速。',
+                lifestyle: '生活节奏适中，居民朴实。重视教育和文化。',
+                description: '彼尔姆是乌拉尔的文化名城，以工业遗产和当代艺术著称。'
+            },
+            companies: [
+                { name: 'Lukoil-Perm', industry: '石油化工' },
+                { name: 'Perm Engine Company', industry: '航空发动机' },
+                { name: 'Proton-PM', industry: '火箭发动机' }
+            ]
+        },
+        {
+            id: 'VLD',
+            name_zh: '符拉迪沃斯托克',
+            name_en: 'Vladivostok',
+            name_ru: 'Владивосток',
+            population: 600000,
+            area: 562,
+            founded: 1860,
+            region: '远东联邦区',
+            economy: {
+                gdp: '0.6万亿卢布',
+                gdpPerCapita: '100万卢布',
+                mainIndustries: '港口物流、渔业、船舶维修、旅游业',
+                economicStatus: '俄罗斯远东地区最大的经济中心，重要的太平洋港口城市。',
+                avgIncome: '52,000卢布/月'
+            },
+            politics: {
+                status: '滨海边疆区首府',
+                importance: '远东联邦区重要的政治和经济中心，俄罗斯太平洋舰队基地',
+                administrativeLevel: '边疆区首府',
+                description: '是俄罗斯远东的门户城市，战略地位极其重要。'
+            },
+            climate: {
+                type: '温带季风气候',
+                temperature: '夏季平均20°C，冬季平均-12°C',
+                precipitation: '年降水量900mm',
+                seasons: '夏季温暖湿润，冬季寒冷干燥',
+                characteristics: '季风气候，夏季多雨，冬季干燥多风'
+            },
+            history: {
+                founding: '1860年建立',
+                keyEvents: [
+                    '1860年：建立军事要塞',
+                    '1871年：成为太平洋舰队基地',
+                    '苏联时期：封闭城市',
+                    '1991年：对外开放',
+                    '2012年：举办APEC峰会'
+                ],
+                description: '符拉迪沃斯托克是俄罗斯远东的重要港口城市，苏联时期曾是封闭城市。'
+            },
+            culture: {
+                landmarks: ['金角湾大桥', '鹰巢山', '太平洋舰队博物馆', '阿尔谢尼耶夫博物馆'],
+                traditions: '海洋文化深厚，海军传统悠久。中日韩文化影响明显。',
+                lifestyle: '生活节奏较慢，海鲜丰富。居民开放包容，重视对外贸易。',
+                description: '符拉迪沃斯托克是俄罗斯面向亚太的窗口，以海洋文化和多元文化著称。'
+            },
+            companies: [
+                { name: 'Vladivostok Port', industry: '港口物流' },
+                { name: 'Pacific Fleet', industry: '军事' },
+                { name: 'Dobroflot', industry: '渔业' }
+            ]
+        },
+        {
+            id: 'IRK',
+            name_zh: '伊尔库茨克',
+            name_en: 'Irkutsk',
+            name_ru: 'Иркутск',
+            population: 620000,
+            area: 270,
+            founded: 1661,
+            region: '西伯利亚联邦区',
+            economy: {
+                gdp: '0.5万亿卢布',
+                gdpPerCapita: '81万卢布',
+                mainIndustries: '能源、铝业、木材加工、旅游业',
+                economicStatus: '东西伯利亚重要经济中心，靠近贝加尔湖，旅游业发展潜力大。',
+                avgIncome: '45,000卢布/月'
+            },
+            politics: {
+                status: '伊尔库茨克州首府',
+                importance: '东西伯利亚重要的政治和经济中心',
+                administrativeLevel: '州首府',
+                description: '是东西伯利亚重要的行政中心，以贝加尔湖旅游资源著称。'
+            },
+            climate: {
+                type: '温带大陆性气候',
+                temperature: '夏季平均18°C，冬季平均-20°C',
+                precipitation: '年降水量400mm',
+                seasons: '冬季漫长严寒，夏季短暂温暖',
+                characteristics: '典型的大陆性气候，温差极大，冬季可达-40°C'
+            },
+            history: {
+                founding: '1661年建立',
+                keyEvents: [
+                    '1661年：建立哥萨克要塞',
+                    '19世纪：成为西伯利亚贸易中心',
+                    '苏联时期：工业快速发展'
+                ],
+                description: '伊尔库茨克是东西伯利亚的历史名城，被称为"西伯利亚的巴黎"。'
+            },
+            culture: {
+                landmarks: ['贝加尔湖', '伊尔库茨克历史中心', '十二月党人博物馆', '主显节教堂'],
+                traditions: '西伯利亚传统文化深厚。重视自然保护和户外活动。',
+                lifestyle: '生活节奏较慢，居民友善。冬季运动盛行，夏季旅游旺季。',
+                description: '伊尔库茨克是通往贝加尔湖的门户，以自然景观和历史建筑著称。'
+            },
+            companies: [
+                { name: 'Irkutsk Hydroelectric Plant', industry: '能源' },
+                { name: 'Irkut Aluminum Smelter', industry: '铝业' },
+                { name: 'Irkut Aviation Plant', industry: '航空制造' }
+            ]
+        },
+        {
+            id: 'KHD',
+            name_zh: '哈巴罗夫斯克',
+            name_en: 'Khabarovsk',
+            name_ru: 'Хабаровск',
+            population: 610000,
+            area: 380,
+            founded: 1858,
+            region: '远东联邦区',
+            economy: {
+                gdp: '0.5万亿卢布',
+                gdpPerCapita: '82万卢布',
+                mainIndustries: '机械制造、木材加工、渔业、交通运输',
+                economicStatus: '远东地区重要经济中心，靠近中国边境，对外贸易活跃。',
+                avgIncome: '48,000卢布/月'
+            },
+            politics: {
+                status: '哈巴罗夫斯克边疆区首府',
+                importance: '远东联邦区行政中心，重要的政治和经济中心',
+                administrativeLevel: '边疆区首府',
+                description: '是远东地区重要的行政中心，靠近中国，是中俄贸易的重要节点。'
+            },
+            climate: {
+                type: '温带季风气候',
+                temperature: '夏季平均20°C，冬季平均-20°C',
+                precipitation: '年降水量750mm',
+                seasons: '夏季温暖湿润，冬季寒冷干燥',
+                characteristics: '季风气候，夏季多雨，冬季干燥'
+            },
+            history: {
+                founding: '1858年建立',
+                keyEvents: [
+                    '1858年：建立军事要塞',
+                    '19世纪：发展为远东重要城市',
+                    '苏联时期：工业和军事基地'
+                ],
+                description: '哈巴罗夫斯克是远东地区的重要城市，靠近中国边境，是中俄交流的重要窗口。'
+            },
+            culture: {
+                landmarks: ['阿穆尔河畔', '圣母安息大教堂', '哈巴罗夫斯克博物馆', '边疆区剧院'],
+                traditions: '远东传统文化深厚。重视中俄文化交流和边境贸易。',
+                lifestyle: '生活节奏较慢，居民友善。重视对外贸易和边境合作。',
+                description: '哈巴罗夫斯克是远东的文化中心，以阿穆尔河景观和中俄文化交流著称。'
+            },
+            companies: [
+                { name: 'Khabarovsk Refinery', industry: '石油化工' },
+                { name: 'Komsomolsk-on-Amur Aircraft Plant', industry: '航空制造' },
+                { name: 'Amur Shipping Company', industry: '航运' }
+            ]
+        }
+    ];
+
+    // ========== 状态管理 ==========
+    let currentCity = CITIES[0];
+    let currentDimension = 'economy';
+
+    // ========== Toast ==========
+    const Toast = {
+        show(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, duration);
+        },
+        success(msg) { this.show(msg, 'success'); },
+        info(msg) { this.show(msg, 'info'); }
+    };
+
+    // ========== 渲染函数 ==========
+    function renderCityList() {
+        const container = document.getElementById('city-list');
+        container.innerHTML = CITIES.map(city => `
+            <div class="city-item ${city.id === currentCity.id ? 'active' : ''}" onclick="selectCity('${city.id}')">
+                <div class="city-name">${city.name_zh}</div>
+                <div class="city-meta">${city.name_en} · ${(city.population / 10000).toFixed(0)}万人</div>
+            </div>
+        `).join('');
+    }
+
+    function renderCityDetail() {
+        const panel = document.getElementById('detail-panel');
+        const pop = (currentCity.population / 10000).toFixed(0);
+        
+        panel.innerHTML = `
+            <div class="city-header">
+                <div class="city-title">${currentCity.name_zh}</div>
+                <div class="city-subtitle">${currentCity.name_en} · ${currentCity.name_ru}</div>
+                <div class="city-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">${pop}万</div>
+                        <div class="stat-label">人口</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${currentCity.area}km²</div>
+                        <div class="stat-label">面积</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${currentCity.founded}年</div>
+                        <div class="stat-label">建城</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${currentCity.region}</div>
+                        <div class="stat-label">所属联邦区</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dimension-tabs">
+                <div class="dim-tab ${currentDimension === 'economy' ? 'active' : ''}" onclick="switchDimension('economy')">💰 经济状况</div>
+                <div class="dim-tab ${currentDimension === 'politics' ? 'active' : ''}" onclick="switchDimension('politics')">🏛️ 政治地位</div>
+                <div class="dim-tab ${currentDimension === 'climate' ? 'active' : ''}" onclick="switchDimension('climate')">🌤️ 气候特征</div>
+                <div class="dim-tab ${currentDimension === 'history' ? 'active' : ''}" onclick="switchDimension('history')">📜 历史背景</div>
+                <div class="dim-tab ${currentDimension === 'culture' ? 'active' : ''}" onclick="switchDimension('culture')">🎭 人文风情</div>
+                <div class="dim-tab ${currentDimension === 'companies' ? 'active' : ''}" onclick="switchDimension('companies')">🏢 主要企业</div>
+                <div class="dim-tab ${currentDimension === 'income' ? 'active' : ''}" onclick="switchDimension('income')">💵 平均收入</div>
+            </div>
+
+            <div id="dimension-content"></div>
+        `;
+
+        renderDimensionContent();
+    }
+
+    function renderDimensionContent() {
+        const container = document.getElementById('dimension-content');
+        
+        switch(currentDimension) {
+            case 'economy':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">经济状况</div>
+                        <div class="info-content">
+                            <div class="data-grid">
+                                <div class="data-item">
+                                    <div class="data-label">GDP总量</div>
+                                    <div class="data-value">${currentCity.economy.gdp}</div>
+                                </div>
+                                <div class="data-item">
+                                    <div class="data-label">人均GDP</div>
+                                    <div class="data-value">${currentCity.economy.gdpPerCapita}</div>
+                                </div>
+                                <div class="data-item">
+                                    <div class="data-label">平均月收入</div>
+                                    <div class="data-value">${currentCity.economy.avgIncome}</div>
+                                </div>
+                                <div class="data-item">
+                                    <div class="data-label">主要产业</div>
+                                    <div class="data-value" style="font-size: 14px;">${currentCity.economy.mainIndustries}</div>
+                                </div>
+                            </div>
+                            <p style="margin-top: 20px;"><strong>经济地位：</strong>${currentCity.economy.economicStatus}</p>
+                        </div>
+                    </div>
+                `;
+                break;
+            
+            case 'politics':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">政治地位</div>
+                        <div class="info-content">
+                            <div class="data-grid">
+                                <div class="data-item">
+                                    <div class="data-label">行政地位</div>
+                                    <div class="data-value">${currentCity.politics.status}</div>
+                                </div>
+                                <div class="data-item">
+                                    <div class="data-label">行政级别</div>
+                                    <div class="data-value">${currentCity.politics.administrativeLevel}</div>
+                                </div>
+                            </div>
+                            <p style="margin-top: 20px;"><strong>重要性：</strong>${currentCity.politics.importance}</p>
+                            <p><strong>详细描述：</strong>${currentCity.politics.description}</p>
+                        </div>
+                    </div>
+                `;
+                break;
+            
+            case 'climate':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">气候特征</div>
+                        <div class="info-content">
+                            <div class="data-grid">
+                                <div class="data-item">
+                                    <div class="data-label">气候类型</div>
+                                    <div class="data-value">${currentCity.climate.type}</div>
+                                </div>
+                                <div class="data-item">
+                                    <div class="data-label">年平均降水量</div>
+                                    <div class="data-value">${currentCity.climate.precipitation}</div>
+                                </div>
+                            </div>
+                            <p style="margin-top: 20px;"><strong>温度特征：</strong>${currentCity.climate.temperature}</p>
+                            <p><strong>季节特点：</strong>${currentCity.climate.seasons}</p>
+                            <p><strong>气候特点：</strong>${currentCity.climate.characteristics}</p>
+                        </div>
+                    </div>
+                `;
+                break;
+            
+            case 'history':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">历史背景</div>
+                        <div class="info-content">
+                            <p><strong>建城时间：</strong>${currentCity.history.founding}</p>
+                            <p style="margin-top: 16px;"><strong>历史大事记：</strong></p>
+                            <ul style="margin-left: 20px; margin-top: 8px;">
+                                ${currentCity.history.keyEvents.map(event => `<li style="margin-bottom: 8px;">${event}</li>`).join('')}
+                            </ul>
+                            <p style="margin-top: 20px;"><strong>历史概述：</strong>${currentCity.history.description}</p>
+                        </div>
+                    </div>
+                `;
+                break;
+            
+            case 'culture':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">人文风情</div>
+                        <div class="info-content">
+                            <p><strong>著名地标：</strong></p>
+                            <ul style="margin-left: 20px; margin-top: 8px;">
+                                ${currentCity.culture.landmarks.map(landmark => `<li style="margin-bottom: 8px;">${landmark}</li>`).join('')}
+                            </ul>
+                            <p style="margin-top: 20px;"><strong>文化传统：</strong>${currentCity.culture.traditions}</p>
+                            <p><strong>生活方式：</strong>${currentCity.culture.lifestyle}</p>
+                            <p><strong>城市特色：</strong>${currentCity.culture.description}</p>
+                        </div>
+                    </div>
+                `;
+                break;
+            
+            case 'companies':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">主要企业</div>
+                        <div class="info-content">
+                            <div class="company-list">
+                                ${currentCity.companies.map(company => `
+                                    <div class="company-item">
+                                        <div class="company-name">${company.name}</div>
+                                        <div class="company-industry">${company.industry}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                break;
+            
+            case 'income':
+                container.innerHTML = `
+                    <div class="info-card">
+                        <div class="card-title">平均收入水平</div>
+                        <div class="info-content">
+                            <div class="data-grid">
+                                <div class="data-item">
+                                    <div class="data-label">平均月收入</div>
+                                    <div class="data-value" style="font-size: 24px; color: #667eea;">${currentCity.economy.avgIncome}</div>
+                                </div>
+                                <div class="data-item">
+                                    <div class="data-label">人均GDP</div>
+                                    <div class="data-value" style="font-size: 24px; color: #667eea;">${currentCity.economy.gdpPerCapita}</div>
+                                </div>
+                            </div>
+                            <p style="margin-top: 20px;"><strong>经济地位：</strong>${currentCity.economy.economicStatus}</p>
+                            <p><strong>收入水平说明：</strong>该城市平均月收入反映了当地经济发展水平和居民购买力。作为俄罗斯${currentCity.region}的重要城市，${currentCity.name_zh}的收入水平在俄罗斯城市中处于${currentCity.economy.avgIncome.includes('95,000') || currentCity.economy.avgIncome.includes('72,000') ? '较高' : currentCity.economy.avgIncome.includes('50,000') || currentCity.economy.avgIncome.includes('55,000') ? '中等' : '中下'}水平。</p>
+                        </div>
+                    </div>
+                `;
+                break;
+        }
+    }
+
+    // ========== 事件处理 ==========
+    function selectCity(id) {
+        currentCity = CITIES.find(c => c.id === id);
+        renderCityList();
+        renderCityDetail();
+        Toast.info(`已切换到${currentCity.name_zh}`);
+    }
+
+    function switchDimension(dim) {
+        currentDimension = dim;
+        renderCityDetail();
+    }
+
+    function filterCities(query) {
+        const items = document.querySelectorAll('.city-item');
+        items.forEach(item => {
+            const name = item.querySelector('.city-name').textContent;
+            const meta = item.querySelector('.city-meta').textContent;
+            const match = name.includes(query) || meta.toLowerCase().includes(query.toLowerCase());
+            item.style.display = match ? 'block' : 'none';
+        });
+    }
+
+    // ========== 初始化 ==========
+    document.addEventListener('DOMContentLoaded', () => {
+        renderCityList();
+        renderCityDetail();
+        Toast.success('系统就绪 · 已加载15个城市数据');
+    });
+    </script>
+</body>
+</html>

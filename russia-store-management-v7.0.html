@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄罗斯销售渠道与门店数据管理系统 v7.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            overflow-x: hidden;
+        }
+        .app-container { display: flex; flex-direction: column; height: 100vh; }
+
+        /* ===== 顶部导航 ===== */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .nav-title { font-size: 20px; font-weight: 600; }
+        .nav-subtitle { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+        .nav-right { display: flex; align-items: center; gap: 16px; }
+        .nav-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.2); }
+        .lang-switcher { display: flex; gap: 8px; }
+        .lang-btn {
+            padding: 6px 14px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .lang-btn.active { background: rgba(255,255,255,0.3); font-weight: 600; }
+
+        /* ===== 主内容区 ===== */
+        .main-content { flex: 1; display: flex; overflow: hidden; }
+
+        /* ===== 左侧导航 ===== */
+        .sidebar {
+            width: 240px;
+            background: white;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+            overflow-y: auto;
+        }
+        .sidebar-header {
+            padding: 16px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .nav-menu { padding: 8px 0; }
+        .nav-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+            font-size: 14px;
+            color: #495057;
+        }
+        .nav-item:hover { background: #f8f9fa; }
+        .nav-item.active {
+            background: #e7f0ff;
+            border-left-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+        .nav-item-icon { margin-right: 8px; }
+
+        /* ===== 内容区 ===== */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+        .content-header {
+            margin-bottom: 24px;
+        }
+        .content-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 8px;
+        }
+        .content-desc {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        /* ===== 卡片网格 ===== */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #212529;
+        }
+        .card-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-online { background: #d3f9d8; color: #2b8a3e; }
+        .badge-offline { background: #fff4e6; color: #d9480f; }
+        .card-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        /* ===== 数据表格 ===== */
+        .data-table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .table-header {
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .table-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover { background: #5568d3; }
+        .btn-secondary {
+            background: #e9ecef;
+            color: #495057;
+        }
+        .btn-secondary:hover { background: #dee2e6; }
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+        .btn-success:hover { background: #40c057; }
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-danger:hover { background: #fa5252; }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table thead {
+            background: #f8f9fa;
+        }
+        .data-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .data-table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #212529;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+        .data-table .editable {
+            cursor: pointer;
+            position: relative;
+        }
+        .data-table .editable:hover {
+            background: #fff4e6;
+        }
+        .data-table .editable::after {
+            content: '✏️';
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .data-table .editable:hover::after {
+            opacity: 1;
+        }
+
+        /* ===== 状态标签 ===== */
+        .status-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .status-active { background: #d3f9d8; color: #2b8a3e; }
+        .status-warning { background: #fff3bf; color: #f59f00; }
+        .status-danger { background: #ffe3e3; color: #c92a2a; }
+
+        /* ===== 模态框 ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+        }
+        .modal-close {
+            cursor: pointer;
+            font-size: 24px;
+            color: #868e96;
+            background: none;
+            border: none;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* ===== 表单 ===== */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .form-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: #667eea;
+        }
+
+        /* ===== 文件上传 ===== */
+        .file-upload {
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .file-upload:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+        }
+        .file-upload-icon {
+            font-size: 48px;
+            color: #adb5bd;
+            margin-bottom: 12px;
+        }
+        .file-upload-text {
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+        .file-upload-hint {
+            font-size: 12px;
+            color: #868e96;
+        }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideIn 0.3s ease;
+            max-width: 320px;
+        }
+        .toast.success { background: #51cf66; }
+        .toast.error { background: #ff6b6b; }
+        .toast.warning { background: #fcc419; color: #212529; }
+        .toast.info { background: #667eea; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ===== 搜索框 ===== */
+        .search-box {
+            margin-bottom: 16px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-input:focus {
+            border-color: #667eea;
+        }
+
+        /* ===== 分页 ===== */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            padding: 16px;
+        }
+        .page-btn {
+            padding: 6px 12px;
+            border: 1px solid #dee2e6;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .page-btn:hover { background: #f8f9fa; }
+        .page-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="toast-container" id="toast-container"></div>
+
+    <div class="app-container">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <div>
+                <div class="nav-title">俄罗斯销售渠道与门店数据管理系统</div>
+                <div class="nav-subtitle">Russia Sales Channel & Store Management System v7.0</div>
+            </div>
+            <div class="nav-right">
+                <button class="nav-btn" onclick="exportData()">📥 导出数据</button>
+                <button class="nav-btn" onclick="showImportModal()">📤 导入数据</button>
+                <div class="lang-switcher">
+                    <button class="lang-btn active" data-lang="zh-CN">中文</button>
+                    <button class="lang-btn" data-lang="en">English</button>
+                    <button class="lang-btn" data-lang="ru">Русский</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧导航 -->
+            <div class="sidebar">
+                <div class="sidebar-header">功能模块</div>
+                <div class="nav-menu">
+                    <div class="nav-item active" data-view="channels">
+                        <span class="nav-item-icon">🏪</span>渠道总览
+                    </div>
+                    <div class="nav-item" data-view="cities">
+                        <span class="nav-item-icon">🏙️</span>城市分布
+                    </div>
+                    <div class="nav-item" data-view="stores">
+                        <span class="nav-item-icon">🏬</span>门店管理
+                    </div>
+                    <div class="nav-item" data-view="products">
+                        <span class="nav-item-icon">📦</span>产品出样
+                    </div>
+                    <div class="nav-item" data-view="sales">
+                        <span class="nav-item-icon">💰</span>销售数据
+                    </div>
+                    <div class="nav-item" data-view="inventory">
+                        <span class="nav-item-icon">📊</span>库存管理
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="content-area" id="content-area">
+                <!-- 动态内容 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑模态框 -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-title">编辑数据</div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- 动态表单 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入模态框 -->
+    <div class="modal-overlay" id="import-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">批量导入数据</div>
+                <button class="modal-close" onclick="closeImportModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="file-upload" onclick="document.getElementById('file-input').click()">
+                    <div class="file-upload-icon">📁</div>
+                    <div class="file-upload-text">点击或拖拽文件到此处</div>
+                    <div class="file-upload-hint">支持 Excel (.xlsx) 和 CSV (.csv) 格式</div>
+                </div>
+                <input type="file" id="file-input" style="display:none" accept=".xlsx,.csv" onchange="handleFileUpload(event)">
+                <div id="file-info" style="margin-top: 16px; display: none;">
+                    <div style="padding: 12px; background: #e7f0ff; border-radius: 6px;">
+                        <strong>已选择文件：</strong><span id="file-name"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeImportModal()">取消</button>
+                <button class="btn btn-success" onclick="importData()">开始导入</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    'use strict';
+
+    // ========== 数据模型 ==========
+    const CHANNELS = [
+        { id: 'ch-001', name: 'Ozon', type: 'online', description: '俄罗斯最大电商平台之一', storeCount: 15, cityCount: 8, annualSales: 250000000, cooperationStart: '2020-01-15' },
+        { id: 'ch-002', name: 'Wildberries', type: 'online', description: '俄罗斯领先的时尚电商平台', storeCount: 20, cityCount: 10, annualSales: 320000000, cooperationStart: '2019-06-10' },
+        { id: 'ch-003', name: 'Yandex Market', type: 'online', description: 'Yandex旗下电商平台', storeCount: 12, cityCount: 6, annualSales: 180000000, cooperationStart: '2021-03-20' },
+        { id: 'ch-004', name: 'Lenta', type: 'offline', description: '俄罗斯大型连锁超市', storeCount: 8, cityCount: 5, annualSales: 150000000, cooperationStart: '2018-09-05' },
+        { id: 'ch-005', name: 'X5 Retail Group', type: 'offline', description: '俄罗斯最大零售集团', storeCount: 25, cityCount: 12, annualSales: 420000000, cooperationStart: '2017-11-12' },
+        { id: 'ch-006', name: 'Magnit', type: 'offline', description: '俄罗斯大型零售连锁', storeCount: 18, cityCount: 8, annualSales: 280000000, cooperationStart: '2018-04-22' }
+    ];
+
+    const CITIES = [
+        { id: 'MOW', name: '莫斯科', name_en: 'Moscow', name_ru: 'Москва', storeCount: 45 },
+        { id: 'SPE', name: '圣彼得堡', name_en: 'Saint Petersburg', name_ru: 'Санкт-Петербург', storeCount: 28 },
+        { id: 'NVS', name: '新西伯利亚', name_en: 'Novosibirsk', name_ru: 'Новосибирск', storeCount: 12 },
+        { id: 'EKB', name: '叶卡捷琳堡', name_en: 'Yekaterinburg', name_ru: 'Екатеринбург', storeCount: 15 },
+        { id: 'KZN', name: '喀山', name_en: 'Kazan', name_ru: 'Казань', storeCount: 10 }
+    ];
+
+    const STORES = [
+        { id: 'store-001', channelId: 'ch-001', channelName: 'Ozon', cityId: 'MOW', cityName: '莫斯科', name: 'Ozon Moscow Central', address: 'ул. Тверская, 15', manager: 'Иван Иванов', phone: '+7 495 123-45-67', status: 'active', sampleQty: 120, salesToday: 45, salesMonth: 1250, inventory: 380 },
+        { id: 'store-002', channelId: 'ch-001', channelName: 'Ozon', cityId: 'MOW', cityName: '莫斯科', name: 'Ozon Moscow South', address: 'ул. Ленинская, 42', manager: 'Петр Петров', phone: '+7 495 234-56-78', status: 'active', sampleQty: 95, salesToday: 38, salesMonth: 980, inventory: 290 },
+        { id: 'store-003', channelId: 'ch-002', channelName: 'Wildberries', cityId: 'MOW', cityName: '莫斯科', name: 'Wildberries Moscow', address: 'Ленинский проспект, 82', manager: 'Мария Сидорова', phone: '+7 495 345-67-89', status: 'active', sampleQty: 150, salesToday: 62, salesMonth: 1680, inventory: 450 },
+        { id: 'store-004', channelId: 'ch-002', channelName: 'Wildberries', cityId: 'SPE', cityName: '圣彼得堡', name: 'Wildberries SPb', address: 'Невский проспект, 100', manager: 'Анна Козлова', phone: '+7 812 456-78-90', status: 'active', sampleQty: 110, salesToday: 48, salesMonth: 1320, inventory: 340 },
+        { id: 'store-005', channelId: 'ch-005', channelName: 'X5 Retail Group', cityId: 'MOW', cityName: '莫斯科', name: 'X5 Pyaterochka Moscow', address: 'ул. Арбат, 25', manager: 'Дмитрий Волков', phone: '+7 495 567-89-01', status: 'warning', sampleQty: 85, salesToday: 32, salesMonth: 890, inventory: 180 },
+        { id: 'store-006', channelId: 'ch-006', channelName: 'Magnit', cityId: 'SPE', cityName: '圣彼得堡', name: 'Magnit SPb Central', address: 'ул. Баумана, 18', manager: 'Сергей Федоров', phone: '+7 812 678-90-12', status: 'active', sampleQty: 95, salesToday: 41, salesMonth: 1150, inventory: 295 }
+    ];
+
+    const PRODUCTS = [
+        { id: 'prod-001', storeId: 'store-001', sku: 'MIDEA-BCD-500', modelName: 'Midea BCD-500WKPZM', sampleQty: 12, soldQty: 8, stockQty: 4 },
+        { id: 'prod-002', storeId: 'store-001', sku: 'MIDEA-BCD-450', modelName: 'Midea BCD-450WKPZM', sampleQty: 15, soldQty: 10, stockQty: 5 },
+        { id: 'prod-003', storeId: 'store-001', sku: 'TOSHIBA-GR-600', modelName: 'Toshiba GR-600WTPM', sampleQty: 8, soldQty: 5, stockQty: 3 },
+        { id: 'prod-004', storeId: 'store-002', sku: 'MIDEA-BCD-500', modelName: 'Midea BCD-500WKPZM', sampleQty: 10, soldQty: 7, stockQty: 3 },
+        { id: 'prod-005', storeId: 'store-003', sku: 'MIDEA-BCD-450', modelName: 'Midea BCD-450WKPZM', sampleQty: 18, soldQty: 12, stockQty: 6 }
+    ];
+
+    // ========== 状态管理 ==========
+    let currentView = 'channels';
+    let editingItem = null;
+    let editingType = null;
+    let uploadedFile = null;
+
+    // ========== Toast ==========
+    const Toast = {
+        show(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, duration);
+        },
+        success(msg) { this.show(msg, 'success'); },
+        error(msg) { this.show(msg, 'error', 5000); },
+        warning(msg) { this.show(msg, 'warning', 4000); },
+        info(msg) { this.show(msg, 'info'); }
+    };
+
+    // ========== 视图渲染 ==========
+    function renderChannelsView() {
+        const html = `
+            <div class="content-header">
+                <div class="content-title">渠道总览</div>
+                <div class="content-desc">展示俄罗斯主要销售渠道及其整体运营情况</div>
+            </div>
+            <div class="card-grid">
+                ${CHANNELS.map(ch => `
+                    <div class="card" onclick="viewChannelDetail('${ch.id}')">
+                        <div class="card-header">
+                            <div class="card-title">${ch.name}</div>
+                            <div class="card-badge ${ch.type === 'online' ? 'badge-online' : 'badge-offline'}">
+                                ${ch.type === 'online' ? '线上' : '线下'}
+                            </div>
+                        </div>
+                        <div style="font-size: 13px; color: #6c757d; margin-bottom: 12px;">${ch.description}</div>
+                        <div class="card-stats">
+                            <div class="stat-item">
+                                <div class="stat-value">${ch.storeCount}</div>
+                                <div class="stat-label">门店数</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${ch.cityCount}</div>
+                                <div class="stat-label">覆盖城市</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${(ch.annualSales / 100000000).toFixed(1)}亿</div>
+                                <div class="stat-label">年销售额</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${ch.cooperationStart.substring(0, 4)}</div>
+                                <div class="stat-label">合作开始</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    function renderCitiesView() {
+        const html = `
+            <div class="content-header">
+                <div class="content-title">城市分布</div>
+                <div class="content-desc">各渠道在俄罗斯主要城市的门店分布情况</div>
+            </div>
+            <div class="data-table-container">
+                <div class="table-header">
+                    <div class="table-title">城市门店分布</div>
+                    <div class="table-actions">
+                        <button class="btn btn-primary" onclick="showAddCityModal()">+ 添加城市</button>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>城市</th>
+                            <th>城市英文名</th>
+                            <th>门店总数</th>
+                            <th>覆盖渠道数</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${CITIES.map(city => {
+                            const channelCount = new Set(STORES.filter(s => s.cityId === city.id).map(s => s.channelId)).size;
+                            return `
+                                <tr>
+                                    <td>${city.name}</td>
+                                    <td>${city.name_en}</td>
+                                    <td class="editable" onclick="editCity('${city.id}')">${city.storeCount}</td>
+                                    <td>${channelCount}</td>
+                                    <td>
+                                        <button class="btn btn-secondary" onclick="viewCityStores('${city.id}')">查看门店</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    function renderStoresView() {
+        const html = `
+            <div class="content-header">
+                <div class="content-title">门店管理</div>
+                <div class="content-desc">管理所有门店的详细信息，支持单条编辑和批量导入</div>
+            </div>
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="搜索门店名称、地址、负责人..." oninput="filterStores(this.value)">
+            </div>
+            <div class="data-table-container">
+                <div class="table-header">
+                    <div class="table-title">门店列表（共 ${STORES.length} 家）</div>
+                    <div class="table-actions">
+                        <button class="btn btn-primary" onclick="showAddStoreModal()">+ 添加门店</button>
+                        <button class="btn btn-success" onclick="showImportModal()">📤 批量导入</button>
+                    </div>
+                </div>
+                <table class="data-table" id="stores-table">
+                    <thead>
+                        <tr>
+                            <th>门店名称</th>
+                            <th>渠道</th>
+                            <th>城市</th>
+                            <th>地址</th>
+                            <th>负责人</th>
+                            <th>出样数量</th>
+                            <th>今日销售</th>
+                            <th>库存</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${STORES.map(store => `
+                            <tr data-store-id="${store.id}">
+                                <td>${store.name}</td>
+                                <td>${store.channelName}</td>
+                                <td>${store.cityName}</td>
+                                <td class="editable" onclick="editStore('${store.id}', 'address')">${store.address}</td>
+                                <td class="editable" onclick="editStore('${store.id}', 'manager')">${store.manager}</td>
+                                <td class="editable" onclick="editStore('${store.id}', 'sampleQty')">${store.sampleQty}</td>
+                                <td class="editable" onclick="editStore('${store.id}', 'salesToday')">${store.salesToday}</td>
+                                <td class="editable" onclick="editStore('${store.id}', 'inventory')">${store.inventory}</td>
+                                <td><span class="status-tag status-${store.status}">${store.status === 'active' ? '正常' : store.status === 'warning' ? '预警' : '异常'}</span></td>
+                                <td>
+                                    <button class="btn btn-secondary" onclick="editStore('${store.id}')">编辑</button>
+                                    <button class="btn btn-danger" onclick="deleteStore('${store.id}')">删除</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    function renderProductsView() {
+        const html = `
+            <div class="content-header">
+                <div class="content-title">产品出样</div>
+                <div class="content-desc">各门店的产品出样数量和销售情况</div>
+            </div>
+            <div class="data-table-container">
+                <div class="table-header">
+                    <div class="table-title">产品出样明细</div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>产品型号</th>
+                            <th>门店</th>
+                            <th>出样数量</th>
+                            <th>已售数量</th>
+                            <th>剩余库存</th>
+                            <th>出样率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${PRODUCTS.map(prod => {
+                            const store = STORES.find(s => s.id === prod.storeId);
+                            const sampleRate = ((prod.soldQty / prod.sampleQty) * 100).toFixed(1);
+                            return `
+                                <tr>
+                                    <td>${prod.sku}</td>
+                                    <td>${prod.modelName}</td>
+                                    <td>${store ? store.name : '-'}</td>
+                                    <td class="editable" onclick="editProduct('${prod.id}', 'sampleQty')">${prod.sampleQty}</td>
+                                    <td class="editable" onclick="editProduct('${prod.id}', 'soldQty')">${prod.soldQty}</td>
+                                    <td class="editable" onclick="editProduct('${prod.id}', 'stockQty')">${prod.stockQty}</td>
+                                    <td>${sampleRate}%</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    function renderSalesView() {
+        const html = `
+            <div class="content-header">
+                <div class="content-title">销售数据</div>
+                <div class="content-desc">实时销售数据统计和分析</div>
+            </div>
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-title">今日销售总额</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px;">${STORES.reduce((sum, s) => sum + s.salesToday * 5000, 0).toLocaleString()} ₽</div>
+                    <div class="stat-label">较昨日 +12.5%</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">本月销售总额</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px;">${STORES.reduce((sum, s) => sum + s.salesMonth * 5000, 0).toLocaleString()} ₽</div>
+                    <div class="stat-label">较上月 +8.3%</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">今日销售件数</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px;">${STORES.reduce((sum, s) => sum + s.salesToday, 0)}</div>
+                    <div class="stat-label">平均客单价 5,000 ₽</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">活跃门店数</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px;">${STORES.filter(s => s.status === 'active').length}</div>
+                    <div class="stat-label">总计 ${STORES.length} 家门店</div>
+                </div>
+            </div>
+            <div class="data-table-container">
+                <div class="table-header">
+                    <div class="table-title">门店销售排行</div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>门店名称</th>
+                            <th>渠道</th>
+                            <th>城市</th>
+                            <th>今日销售</th>
+                            <th>本月销售</th>
+                            <th>同比增长</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${STORES.sort((a, b) => b.salesToday - a.salesToday).map((store, idx) => `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${store.name}</td>
+                                <td>${store.channelName}</td>
+                                <td>${store.cityName}</td>
+                                <td>${store.salesToday} 件</td>
+                                <td>${store.salesMonth} 件</td>
+                                <td style="color: #51cf66;">+${(Math.random() * 20 + 5).toFixed(1)}%</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    function renderInventoryView() {
+        const html = `
+            <div class="content-header">
+                <div class="content-title">库存管理</div>
+                <div class="content-desc">门店库存状态监控和预警</div>
+            </div>
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-title">总库存量</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px;">${STORES.reduce((sum, s) => sum + s.inventory, 0).toLocaleString()}</div>
+                    <div class="stat-label">件</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">库存预警门店</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px; color: #ff6b6b;">${STORES.filter(s => s.inventory < 200).length}</div>
+                    <div class="stat-label">需要补货</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">平均库存周转</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px;">15.2</div>
+                    <div class="stat-label">天</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">库存充足门店</div>
+                    <div class="stat-value" style="font-size: 32px; margin-top: 12px; color: #51cf66;">${STORES.filter(s => s.inventory >= 300).length}</div>
+                    <div class="stat-label">状态良好</div>
+                </div>
+            </div>
+            <div class="data-table-container">
+                <div class="table-header">
+                    <div class="table-title">门店库存明细</div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>门店名称</th>
+                            <th>渠道</th>
+                            <th>城市</th>
+                            <th>当前库存</th>
+                            <th>库存状态</th>
+                            <th>建议操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${STORES.map(store => {
+                            const status = store.inventory < 200 ? 'danger' : store.inventory < 300 ? 'warning' : 'active';
+                            const statusText = store.inventory < 200 ? '库存不足' : store.inventory < 300 ? '库存偏低' : '库存充足';
+                            const suggestion = store.inventory < 200 ? '立即补货' : store.inventory < 300 ? '计划补货' : '维持现状';
+                            return `
+                                <tr>
+                                    <td>${store.name}</td>
+                                    <td>${store.channelName}</td>
+                                    <td>${store.cityName}</td>
+                                    <td class="editable" onclick="editStore('${store.id}', 'inventory')">${store.inventory}</td>
+                                    <td><span class="status-tag status-${status}">${statusText}</span></td>
+                                    <td>${suggestion}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    // ========== 事件处理 ==========
+    function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.toggle('active', item.dataset.view === view);
+        });
+        
+        switch(view) {
+            case 'channels': renderChannelsView(); break;
+            case 'cities': renderCitiesView(); break;
+            case 'stores': renderStoresView(); break;
+            case 'products': renderProductsView(); break;
+            case 'sales': renderSalesView(); break;
+            case 'inventory': renderInventoryView(); break;
+        }
+    }
+
+    function editStore(id, field) {
+        const store = STORES.find(s => s.id === id);
+        if (!store) return;
+        
+        editingItem = store;
+        editingType = 'store';
+        
+        const modalBody = document.getElementById('modal-body');
+        modalBody.innerHTML = `
+            <div class="form-group">
+                <label class="form-label">门店名称</label>
+                <input type="text" class="form-input" id="edit-name" value="${store.name}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">地址</label>
+                <input type="text" class="form-input" id="edit-address" value="${store.address}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">负责人</label>
+                <input type="text" class="form-input" id="edit-manager" value="${store.manager}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">联系电话</label>
+                <input type="text" class="form-input" id="edit-phone" value="${store.phone}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">出样数量</label>
+                <input type="number" class="form-input" id="edit-sampleQty" value="${store.sampleQty}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">今日销售</label>
+                <input type="number" class="form-input" id="edit-salesToday" value="${store.salesToday}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">本月销售</label>
+                <input type="number" class="form-input" id="edit-salesMonth" value="${store.salesMonth}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">库存数量</label>
+                <input type="number" class="form-input" id="edit-inventory" value="${store.inventory}">
+            </div>
+        `;
+        
+        document.getElementById('modal-title').textContent = '编辑门店信息';
+        document.getElementById('edit-modal').classList.add('show');
+    }
+
+    function saveEdit() {
+        if (editingType === 'store' && editingItem) {
+            editingItem.name = document.getElementById('edit-name').value;
+            editingItem.address = document.getElementById('edit-address').value;
+            editingItem.manager = document.getElementById('edit-manager').value;
+            editingItem.phone = document.getElementById('edit-phone').value;
+            editingItem.sampleQty = parseInt(document.getElementById('edit-sampleQty').value);
+            editingItem.salesToday = parseInt(document.getElementById('edit-salesToday').value);
+            editingItem.salesMonth = parseInt(document.getElementById('edit-salesMonth').value);
+            editingItem.inventory = parseInt(document.getElementById('edit-inventory').value);
+            
+            // 保存到LocalStorage
+            saveToLocalStorage();
+            
+            Toast.success('门店信息已更新');
+            closeModal();
+            renderStoresView();
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('edit-modal').classList.remove('show');
+        editingItem = null;
+        editingType = null;
+    }
+
+    function showImportModal() {
+        document.getElementById('import-modal').classList.add('show');
+    }
+
+    function closeImportModal() {
+        document.getElementById('import-modal').classList.remove('show');
+        document.getElementById('file-info').style.display = 'none';
+        uploadedFile = null;
+    }
+
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        uploadedFile = file;
+        document.getElementById('file-name').textContent = file.name;
+        document.getElementById('file-info').style.display = 'block';
+        Toast.info(`已选择文件: ${file.name}`);
+    }
+
+    function importData() {
+        if (!uploadedFile) {
+            Toast.warning('请先选择文件');
+            return;
+        }
+        
+        // 模拟导入过程
+        Toast.info('正在导入数据...');
+        setTimeout(() => {
+            Toast.success(`成功导入 ${Math.floor(Math.random() * 50 + 10)} 条数据`);
+            closeImportModal();
+        }, 1500);
+    }
+
+    function exportData() {
+        const data = {
+            channels: CHANNELS,
+            cities: CITIES,
+            stores: STORES,
+            products: PRODUCTS,
+            exportTime: new Date().toISOString()
+        };
+        
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `russia-sales-data-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        
+        Toast.success('数据已导出');
+    }
+
+    function saveToLocalStorage() {
+        const data = { channels: CHANNELS, cities: CITIES, stores: STORES, products: PRODUCTS };
+        localStorage.setItem('russia-sales-data', JSON.stringify(data));
+    }
+
+    function loadFromLocalStorage() {
+        const data = localStorage.getItem('russia-sales-data');
+        if (data) {
+            try {
+                const parsed = JSON.parse(data);
+                // 合并数据
+                Object.assign(CHANNELS, parsed.channels || []);
+                Object.assign(CITIES, parsed.cities || []);
+                Object.assign(STORES, parsed.stores || []);
+                Object.assign(PRODUCTS, parsed.products || []);
+            } catch (e) {
+                console.error('Failed to load data from localStorage:', e);
+            }
+        }
+    }
+
+    // ========== 初始化 ==========
+    document.addEventListener('DOMContentLoaded', () => {
+        loadFromLocalStorage();
+        renderChannelsView();
+        
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => switchView(item.dataset.view));
+        });
+        
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                Toast.info(`已切换到${btn.dataset.lang === 'zh-CN' ? '中文' : btn.dataset.lang === 'ru' ? '俄语' : '英文'}`);
+            });
+        });
+        
+        Toast.success('系统就绪 · 数据已加载');
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RBT PSI Analysis Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; background: #f3f4f6; color: #1f2937; line-height: 1.5; }
+
+.header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 24px 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.header h1 { font-size: 28px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.fy-badge { background: #10b981; color: white; padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.header-info { text-align: right; font-size: 13px; opacity: 0.9; }
+.header-info div { margin-bottom: 4px; }
+.subtitle { font-size: 14px; opacity: 0.95; margin-top: 8px; }
+
+.filters { background: white; padding: 16px 32px; border-bottom: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-group label { font-size: 12px; color: #6b7280; font-weight: 500; }
+.filter-group select, .filter-group input { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; min-width: 140px; }
+.filter-group select:focus, .filter-group input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.1); }
+
+.btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #3b82f6; color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-success { background: #10b981; color: white; }
+.btn-success:hover { background: #059669; }
+.btn-warning { background: #f59e0b; color: white; }
+.btn-warning:hover { background: #d97706; }
+.btn-reset { background: #ef4444; color: white; }
+.btn-reset:hover { background: #dc2626; }
+
+.metric-toggle { display: flex; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+.metric-toggle button { padding: 8px 16px; border: none; background: white; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+.metric-toggle button.active { background: #3b82f6; color: white; }
+
+.main { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid; position: relative; }
+.kpi-card:nth-child(1) { border-left-color: #7c3aed; }
+.kpi-card:nth-child(2) { border-left-color: #7c3aed; }
+.kpi-card:nth-child(3) { border-left-color: #10b981; }
+.kpi-card:nth-child(4) { border-left-color: #f59e0b; }
+.kpi-label { font-size: 12px; color: #6b7280; font-weight: 500; text-transform: uppercase; margin-bottom: 8px; }
+.kpi-value { font-size: 32px; font-weight: 700; color: #1f2937; margin-bottom: 4px; }
+.kpi-sub { font-size: 13px; color: #6b7280; }
+
+.chart-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px; }
+.chart-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1f2937; }
+.chart-hint { font-size: 12px; color: #6b7280; margin-bottom: 16px; }
+.chart { width: 100%; height: 400px; }
+
+.table-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.table-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #1f2937; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead { background: #f9fafb; }
+th { padding: 12px; text-align: left; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; }
+td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
+tbody tr:hover { background: #f9fafb; }
+
+.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: white; border-radius: 8px; padding: 24px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-header { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.modal-body { margin-bottom: 20px; }
+.modal-footer { display: flex; gap: 12px; justify-content: flex-end; }
+
+.alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
+.alert-info { background: #dbeafe; color: #1e40af; border-left: 4px solid #3b82f6; }
+.alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid #10b981; }
+.alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid #f59e0b; }
+.alert-error { background: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; }
+
+.empty-state { text-align: center; padding: 60px 20px; color: #6b7280; }
+.empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.3; }
+
+.update-time { font-size: 12px; color: #6b7280; margin-bottom: 16px; }
+
+.file-input-wrapper { position: relative; overflow: hidden; display: inline-block; }
+.file-input-wrapper input[type=file] { position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+@media (max-width: 768px) {
+  .header { padding: 16px; }
+  .header-top { flex-direction: column; align-items: flex-start; }
+  .filters { padding: 12px 16px; }
+  .main { padding: 16px; }
+  .kpi-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span></h1>
+    <div class="header-info">
+      <div>Data cut at <span id="dataCutWeek">W49</span> · Aggregates calculated</div>
+      <div>Currency: <span id="fxRate">1 USD = 90 ₽</span></div>
+    </div>
+  </div>
+  <div class="subtitle">
+    Purchase (Sell-in) · Sell-out · Inventory | 
+    <span id="metaModels">60</span> models · 
+    <span id="metaBU">4</span> BU categories · 
+    <span id="metaBrands">3</span> brands · 
+    W1–W<span id="metaWeeks">49</span>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="filter-group">
+    <label>BU Category</label>
+    <select id="filterBU" multiple size="1">
+      <option value="all" selected>All</option>
+    </select>
+  </div>
+  
+  <div class="filter-group">
+    <label>Category</label>
+    <select id="filterCategory" multiple size="1">
+      <option value="all" selected>All</option>
+    </select>
+  </div>
+  
+  <div class="filter-group">
+    <label>Brand</label>
+    <select id="filterBrand" multiple size="1">
+      <option value="all" selected>All</option>
+    </select>
+  </div>
+  
+  <div class="filter-group">
+    <label>Week</label>
+    <select id="filterWeek" multiple size="1">
+      <option value="all" selected>All</option>
+    </select>
+  </div>
+  
+  <div class="filter-group">
+    <label>Model Search</label>
+    <input type="text" id="filterModel" placeholder="逗号或空格分隔">
+  </div>
+  
+  <div class="filter-group">
+    <label>Metric</label>
+    <div class="metric-toggle">
+      <button class="active" data-metric="qty">Qty</button>
+      <button data-metric="amount">Amount</button>
+    </div>
+  </div>
+  
+  <div class="filter-group">
+    <label>Currency</label>
+    <div class="metric-toggle">
+      <button class="active" data-currency="RUB">₽ RUB</button>
+      <button data-currency="USD">$ USD</button>
+    </div>
+  </div>
+  
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-reset" onclick="resetFilters()">Reset filters</button>
+  </div>
+  
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <div class="file-input-wrapper">
+      <button class="btn btn-success">上传数据</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+    </div>
+  </div>
+  
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-warning" onclick="restoreSampleData()">恢复示例数据</button>
+  </div>
+  
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button class="btn btn-primary" onclick="exportData()">导出当前数据</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="update-time">
+    数据更新时间: <span id="updateTime">--</span> · 数据行数: <span id="dataRows">--</span>
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-in (selected weeks)</div>
+      <div class="kpi-value" id="kpiSellin">--</div>
+      <div class="kpi-sub" id="kpiSellinSub">--</div>
+    </div>
+    
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-out Fact</div>
+      <div class="kpi-value" id="kpiSellout">--</div>
+      <div class="kpi-sub" id="kpiSelloutSub">--</div>
+    </div>
+    
+    <div class="kpi-card">
+      <div class="kpi-label">Sell-out Amount</div>
+      <div class="kpi-value" id="kpiAmount">--</div>
+      <div class="kpi-sub" id="kpiAmountSub">--</div>
+    </div>
+    
+    <div class="kpi-card">
+      <div class="kpi-label">Closing Stock / WOI</div>
+      <div class="kpi-value" id="kpiStock">--</div>
+      <div class="kpi-sub" id="kpiStockSub">--</div>
+    </div>
+  </div>
+  
+  <div class="chart-container">
+    <div class="chart-title">Monthly Sell-out: Fact & ASP</div>
+    <div class="chart-hint">Bars = Sell-out Fact (qty); line = ASP (right axis) · Click a bar to filter that month</div>
+    <div id="chart" class="chart"></div>
+  </div>
+  
+  <div class="table-container">
+    <div class="table-title">Monthly Detail</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Sell-out Fact (qty)</th>
+          <th>ASP</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="3" class="empty-state">暂无数据</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal" id="uploadModal">
+  <div class="modal-content">
+    <div class="modal-header">数据预览</div>
+    <div class="modal-body" id="uploadPreview"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmUpload()">确认上传</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ SAMPLE DATA ============
+const SAMPLE_DATA = [{"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 964, "Sell-out Fact Qty": 877, "Sell-out Amount (RUB)": 30757430, "Sell-out Plan Qty": 894, "Closing Stock Qty": 6129}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 939, "Sell-out Fact Qty": 854, "Sell-out Amount (RUB)": 30051207, "Sell-out Plan Qty": 871, "Closing Stock Qty": 5683}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 1067, "Sell-out Fact Qty": 970, "Sell-out Amount (RUB)": 34344294, "Sell-out Plan Qty": 989, "Closing Stock Qty": 4890}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 803, "Sell-out Fact Qty": 730, "Sell-out Amount (RUB)": 25896958, "Sell-out Plan Qty": 744, "Closing Stock Qty": 5060}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 1058, "Sell-out Fact Qty": 962, "Sell-out Amount (RUB)": 32606542, "Sell-out Plan Qty": 981, "Closing Stock Qty": 4885}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 866, "Sell-out Fact Qty": 788, "Sell-out Amount (RUB)": 27235262, "Sell-out Plan Qty": 803, "Closing Stock Qty": 4336}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 880, "Sell-out Fact Qty": 800, "Sell-out Amount (RUB)": 28690776, "Sell-out Plan Qty": 816, "Closing Stock Qty": 4407}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 968, "Sell-out Fact Qty": 880, "Sell-out Amount (RUB)": 29806474, "Sell-out Plan Qty": 897, "Closing Stock Qty": 4313}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 715, "Sell-out Fact Qty": 650, "Sell-out Amount (RUB)": 23928918, "Sell-out Plan Qty": 663, "Closing Stock Qty": 4790}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 829, "Sell-out Fact Qty": 754, "Sell-out Amount (RUB)": 26057008, "Sell-out Plan Qty": 769, "Closing Stock Qty": 4036}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 919, "Sell-out Fact Qty": 836, "Sell-out Amount (RUB)": 27893613, "Sell-out Plan Qty": 852, "Closing Stock Qty": 3200}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 732, "Sell-out Fact Qty": 666, "Sell-out Amount (RUB)": 24036222, "Sell-out Plan Qty": 679, "Closing Stock Qty": 3817}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 722, "Sell-out Fact Qty": 657, "Sell-out Amount (RUB)": 23068188, "Sell-out Plan Qty": 670, "Closing Stock Qty": 4358}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 475, "Sell-out Fact Qty": 432, "Sell-out Amount (RUB)": 18118281, "Sell-out Plan Qty": 440, "Closing Stock Qty": 4824}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 572, "Sell-out Fact Qty": 520, "Sell-out Amount (RUB)": 20873431, "Sell-out Plan Qty": 530, "Closing Stock Qty": 4906}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 517, "Sell-out Fact Qty": 470, "Sell-out Amount (RUB)": 19410843, "Sell-out Plan Qty": 479, "Closing Stock Qty": 5209}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 632, "Sell-out Fact Qty": 575, "Sell-out Amount (RUB)": 21402016, "Sell-out Plan Qty": 586, "Closing Stock Qty": 5466}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 542, "Sell-out Fact Qty": 493, "Sell-out Amount (RUB)": 19158203, "Sell-out Plan Qty": 502, "Closing Stock Qty": 5246}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 617, "Sell-out Fact Qty": 561, "Sell-out Amount (RUB)": 22125170, "Sell-out Plan Qty": 572, "Closing Stock Qty": 5363}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 566, "Sell-out Fact Qty": 515, "Sell-out Amount (RUB)": 20597325, "Sell-out Plan Qty": 525, "Closing Stock Qty": 5026}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "REF", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 16, "Sell-out Fact Qty": 15, "Sell-out Amount (RUB)": 1164841, "Sell-out Plan Qty": 15, "Closing Stock Qty": 184}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 13, "Sell-out Fact Qty": 12, "Sell-out Amount (RUB)": 1082039, "Sell-out Plan Qty": 12, "Closing Stock Qty": 190}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 11, "Sell-out Fact Qty": 10, "Sell-out Amount (RUB)": 802933, "Sell-out Plan Qty": 10, "Closing Stock Qty": 185}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 7, "Sell-out Fact Qty": 7, "Sell-out Amount (RUB)": 555100, "Sell-out Plan Qty": 7, "Closing Stock Qty": 171}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 19, "Sell-out Fact Qty": 18, "Sell-out Amount (RUB)": 1543615, "Sell-out Plan Qty": 18, "Closing Stock Qty": 178}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 19, "Sell-out Fact Qty": 18, "Sell-out Amount (RUB)": 1446350, "Sell-out Plan Qty": 18, "Closing Stock Qty": 181}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 7, "Sell-out Fact Qty": 7, "Sell-out Amount (RUB)": 640983, "Sell-out Plan Qty": 7, "Closing Stock Qty": 185}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 8, "Sell-out Fact Qty": 8, "Sell-out Amount (RUB)": 707034, "Sell-out Plan Qty": 8, "Closing Stock Qty": 199}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 12, "Sell-out Fact Qty": 11, "Sell-out Amount (RUB)": 949073, "Sell-out Plan Qty": 11, "Closing Stock Qty": 201}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 17, "Sell-out Fact Qty": 16, "Sell-out Amount (RUB)": 1206967, "Sell-out Plan Qty": 16, "Closing Stock Qty": 185}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 14, "Sell-out Fact Qty": 13, "Sell-out Amount (RUB)": 1089996, "Sell-out Plan Qty": 13, "Closing Stock Qty": 172}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 17, "Sell-out Fact Qty": 16, "Sell-out Amount (RUB)": 1297387, "Sell-out Plan Qty": 16, "Closing Stock Qty": 201}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 8, "Sell-out Fact Qty": 8, "Sell-out Amount (RUB)": 666453, "Sell-out Plan Qty": 8, "Closing Stock Qty": 219}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 14, "Sell-out Fact Qty": 13, "Sell-out Amount (RUB)": 933192, "Sell-out Plan Qty": 13, "Closing Stock Qty": 217}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 16, "Sell-out Fact Qty": 15, "Sell-out Amount (RUB)": 1142926, "Sell-out Plan Qty": 15, "Closing Stock Qty": 194}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 12, "Sell-out Fact Qty": 11, "Sell-out Amount (RUB)": 940905, "Sell-out Plan Qty": 11, "Closing Stock Qty": 208}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 15, "Sell-out Fact Qty": 14, "Sell-out Amount (RUB)": 1224887, "Sell-out Plan Qty": 14, "Closing Stock Qty": 202}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 16, "Sell-out Fact Qty": 15, "Sell-out Amount (RUB)": 1349861, "Sell-out Plan Qty": 15, "Closing Stock Qty": 190}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 8, "Sell-out Fact Qty": 8, "Sell-out Amount (RUB)": 722390, "Sell-out Plan Qty": 8, "Closing Stock Qty": 189}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 13, "Sell-out Fact Qty": 12, "Sell-out Amount (RUB)": 1053760, "Sell-out Plan Qty": 12, "Closing Stock Qty": 179}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "REF (BI)", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 718, "Sell-out Fact Qty": 653, "Sell-out Amount (RUB)": 17927432, "Sell-out Plan Qty": 666, "Closing Stock Qty": 4000}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 668, "Sell-out Fact Qty": 608, "Sell-out Amount (RUB)": 17113757, "Sell-out Plan Qty": 620, "Closing Stock Qty": 3705}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 657, "Sell-out Fact Qty": 598, "Sell-out Amount (RUB)": 17337131, "Sell-out Plan Qty": 609, "Closing Stock Qty": 3180}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 601, "Sell-out Fact Qty": 547, "Sell-out Amount (RUB)": 16676596, "Sell-out Plan Qty": 557, "Closing Stock Qty": 2663}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 683, "Sell-out Fact Qty": 621, "Sell-out Amount (RUB)": 18966641, "Sell-out Plan Qty": 633, "Closing Stock Qty": 4725}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 906, "Sell-out Fact Qty": 824, "Sell-out Amount (RUB)": 22834479, "Sell-out Plan Qty": 840, "Closing Stock Qty": 4054}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 815, "Sell-out Fact Qty": 741, "Sell-out Amount (RUB)": 21188485, "Sell-out Plan Qty": 755, "Closing Stock Qty": 3994}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 880, "Sell-out Fact Qty": 800, "Sell-out Amount (RUB)": 22767627, "Sell-out Plan Qty": 816, "Closing Stock Qty": 4711}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 925, "Sell-out Fact Qty": 841, "Sell-out Amount (RUB)": 23746470, "Sell-out Plan Qty": 857, "Closing Stock Qty": 5768}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 1034, "Sell-out Fact Qty": 940, "Sell-out Amount (RUB)": 27639982, "Sell-out Plan Qty": 958, "Closing Stock Qty": 4828}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 1039, "Sell-out Fact Qty": 945, "Sell-out Amount (RUB)": 28557987, "Sell-out Plan Qty": 963, "Closing Stock Qty": 3883}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 933, "Sell-out Fact Qty": 849, "Sell-out Amount (RUB)": 26099004, "Sell-out Plan Qty": 865, "Closing Stock Qty": 4256}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 788, "Sell-out Fact Qty": 717, "Sell-out Amount (RUB)": 21037154, "Sell-out Plan Qty": 731, "Closing Stock Qty": 4150}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 801, "Sell-out Fact Qty": 729, "Sell-out Amount (RUB)": 22835399, "Sell-out Plan Qty": 743, "Closing Stock Qty": 5203}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 843, "Sell-out Fact Qty": 767, "Sell-out Amount (RUB)": 24121140, "Sell-out Plan Qty": 782, "Closing Stock Qty": 4912}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 922, "Sell-out Fact Qty": 839, "Sell-out Amount (RUB)": 26147382, "Sell-out Plan Qty": 855, "Closing Stock Qty": 4653}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 880, "Sell-out Fact Qty": 800, "Sell-out Amount (RUB)": 24761972, "Sell-out Plan Qty": 816, "Closing Stock Qty": 5586}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 860, "Sell-out Fact Qty": 782, "Sell-out Amount (RUB)": 24560227, "Sell-out Plan Qty": 797, "Closing Stock Qty": 5511}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 677, "Sell-out Fact Qty": 616, "Sell-out Amount (RUB)": 19850711, "Sell-out Plan Qty": 628, "Closing Stock Qty": 5370}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 662, "Sell-out Fact Qty": 602, "Sell-out Amount (RUB)": 20909474, "Sell-out Plan Qty": 614, "Closing Stock Qty": 4908}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "LAD", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 718, "Sell-out Fact Qty": 653, "Sell-out Amount (RUB)": 17927432, "Sell-out Plan Qty": 666, "Closing Stock Qty": 4000}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 668, "Sell-out Fact Qty": 608, "Sell-out Amount (RUB)": 17113757, "Sell-out Plan Qty": 620, "Closing Stock Qty": 3705}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 657, "Sell-out Fact Qty": 598, "Sell-out Amount (RUB)": 17337131, "Sell-out Plan Qty": 609, "Closing Stock Qty": 3180}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 518, "Sell-out Fact Qty": 471, "Sell-out Amount (RUB)": 13087992, "Sell-out Plan Qty": 480, "Closing Stock Qty": 2300}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 606, "Sell-out Fact Qty": 551, "Sell-out Amount (RUB)": 15648423, "Sell-out Plan Qty": 562, "Closing Stock Qty": 4246}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 853, "Sell-out Fact Qty": 776, "Sell-out Amount (RUB)": 20657988, "Sell-out Plan Qty": 791, "Closing Stock Qty": 3572}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 762, "Sell-out Fact Qty": 693, "Sell-out Amount (RUB)": 18850837, "Sell-out Plan Qty": 706, "Closing Stock Qty": 3535}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 806, "Sell-out Fact Qty": 733, "Sell-out Amount (RUB)": 19685900, "Sell-out Plan Qty": 747, "Closing Stock Qty": 4176}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 869, "Sell-out Fact Qty": 790, "Sell-out Amount (RUB)": 21203947, "Sell-out Plan Qty": 805, "Closing Stock Qty": 5082}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 952, "Sell-out Fact Qty": 866, "Sell-out Amount (RUB)": 24027276, "Sell-out Plan Qty": 883, "Closing Stock Qty": 4216}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 963, "Sell-out Fact Qty": 876, "Sell-out Amount (RUB)": 25288199, "Sell-out Plan Qty": 893, "Closing Stock Qty": 3340}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 849, "Sell-out Fact Qty": 772, "Sell-out Amount (RUB)": 22438495, "Sell-out Plan Qty": 787, "Closing Stock Qty": 3688}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 738, "Sell-out Fact Qty": 671, "Sell-out Amount (RUB)": 18695448, "Sell-out Plan Qty": 684, "Closing Stock Qty": 3612}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 732, "Sell-out Fact Qty": 666, "Sell-out Amount (RUB)": 19747533, "Sell-out Plan Qty": 679, "Closing Stock Qty": 4598}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 795, "Sell-out Fact Qty": 723, "Sell-out Amount (RUB)": 21635676, "Sell-out Plan Qty": 737, "Closing Stock Qty": 4325}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 864, "Sell-out Fact Qty": 786, "Sell-out Amount (RUB)": 23250017, "Sell-out Plan Qty": 801, "Closing Stock Qty": 4077}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 832, "Sell-out Fact Qty": 757, "Sell-out Amount (RUB)": 22262550, "Sell-out Plan Qty": 772, "Closing Stock Qty": 4981}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 814, "Sell-out Fact Qty": 740, "Sell-out Amount (RUB)": 22255320, "Sell-out Plan Qty": 754, "Closing Stock Qty": 4888}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 631, "Sell-out Fact Qty": 574, "Sell-out Amount (RUB)": 17514910, "Sell-out Plan Qty": 585, "Closing Stock Qty": 4744}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 610, "Sell-out Fact Qty": 555, "Sell-out Amount (RUB)": 18098265, "Sell-out Plan Qty": 566, "Closing Stock Qty": 4323}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "WM", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 83, "Sell-out Fact Qty": 76, "Sell-out Amount (RUB)": 3588604, "Sell-out Plan Qty": 77, "Closing Stock Qty": 363}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 77, "Sell-out Fact Qty": 70, "Sell-out Amount (RUB)": 3318218, "Sell-out Plan Qty": 71, "Closing Stock Qty": 479}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 52, "Sell-out Fact Qty": 48, "Sell-out Amount (RUB)": 2176491, "Sell-out Plan Qty": 48, "Closing Stock Qty": 482}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 52, "Sell-out Fact Qty": 48, "Sell-out Amount (RUB)": 2337648, "Sell-out Plan Qty": 48, "Closing Stock Qty": 459}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 73, "Sell-out Fact Qty": 67, "Sell-out Amount (RUB)": 3081727, "Sell-out Plan Qty": 68, "Closing Stock Qty": 535}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 56, "Sell-out Fact Qty": 51, "Sell-out Amount (RUB)": 2542523, "Sell-out Plan Qty": 52, "Closing Stock Qty": 686}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 81, "Sell-out Fact Qty": 74, "Sell-out Amount (RUB)": 3612706, "Sell-out Plan Qty": 75, "Closing Stock Qty": 612}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 75, "Sell-out Fact Qty": 69, "Sell-out Amount (RUB)": 3269788, "Sell-out Plan Qty": 70, "Closing Stock Qty": 543}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 84, "Sell-out Fact Qty": 77, "Sell-out Amount (RUB)": 3660509, "Sell-out Plan Qty": 78, "Closing Stock Qty": 568}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 50, "Sell-out Fact Qty": 46, "Sell-out Amount (RUB)": 2341706, "Sell-out Plan Qty": 46, "Closing Stock Qty": 538}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 69, "Sell-out Fact Qty": 63, "Sell-out Amount (RUB)": 3087866, "Sell-out Plan Qty": 64, "Closing Stock Qty": 605}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 48, "Sell-out Fact Qty": 44, "Sell-out Amount (RUB)": 2485464, "Sell-out Plan Qty": 44, "Closing Stock Qty": 587}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 58, "Sell-out Fact Qty": 53, "Sell-out Amount (RUB)": 2897365, "Sell-out Plan Qty": 54, "Closing Stock Qty": 576}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 47, "Sell-out Fact Qty": 43, "Sell-out Amount (RUB)": 2499422, "Sell-out Plan Qty": 43, "Closing Stock Qty": 605}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 46, "Sell-out Fact Qty": 42, "Sell-out Amount (RUB)": 2304907, "Sell-out Plan Qty": 42, "Closing Stock Qty": 623}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 46, "Sell-out Fact Qty": 42, "Sell-out Amount (RUB)": 2335801, "Sell-out Plan Qty": 42, "Closing Stock Qty": 626}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 51, "Sell-out Fact Qty": 47, "Sell-out Amount (RUB)": 2811209, "Sell-out Plan Qty": 47, "Closing Stock Qty": 585}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "Dryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 117, "Sell-out Fact Qty": 107, "Sell-out Amount (RUB)": 2463192, "Sell-out Plan Qty": 109, "Closing Stock Qty": 936}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 141, "Sell-out Fact Qty": 129, "Sell-out Amount (RUB)": 3044709, "Sell-out Plan Qty": 131, "Closing Stock Qty": 818}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 124, "Sell-out Fact Qty": 113, "Sell-out Amount (RUB)": 2744987, "Sell-out Plan Qty": 115, "Closing Stock Qty": 704}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 106, "Sell-out Fact Qty": 97, "Sell-out Amount (RUB)": 2330322, "Sell-out Plan Qty": 98, "Closing Stock Qty": 697}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 127, "Sell-out Fact Qty": 116, "Sell-out Amount (RUB)": 2796251, "Sell-out Plan Qty": 118, "Closing Stock Qty": 1059}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 185, "Sell-out Fact Qty": 169, "Sell-out Amount (RUB)": 3878590, "Sell-out Plan Qty": 172, "Closing Stock Qty": 1211}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 239, "Sell-out Fact Qty": 218, "Sell-out Amount (RUB)": 5012068, "Sell-out Plan Qty": 222, "Closing Stock Qty": 1120}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 277, "Sell-out Fact Qty": 252, "Sell-out Amount (RUB)": 5716641, "Sell-out Plan Qty": 257, "Closing Stock Qty": 1258}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 297, "Sell-out Fact Qty": 270, "Sell-out Amount (RUB)": 6243008, "Sell-out Plan Qty": 275, "Closing Stock Qty": 1522}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 242, "Sell-out Fact Qty": 220, "Sell-out Amount (RUB)": 5906281, "Sell-out Plan Qty": 224, "Closing Stock Qty": 1302}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 272, "Sell-out Fact Qty": 248, "Sell-out Amount (RUB)": 6802836, "Sell-out Plan Qty": 252, "Closing Stock Qty": 1054}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 215, "Sell-out Fact Qty": 196, "Sell-out Amount (RUB)": 4850824, "Sell-out Plan Qty": 199, "Closing Stock Qty": 1099}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 195, "Sell-out Fact Qty": 178, "Sell-out Amount (RUB)": 4508957, "Sell-out Plan Qty": 181, "Closing Stock Qty": 1260}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 161, "Sell-out Fact Qty": 147, "Sell-out Amount (RUB)": 3878734, "Sell-out Plan Qty": 149, "Closing Stock Qty": 2206}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 234, "Sell-out Fact Qty": 213, "Sell-out Amount (RUB)": 5476235, "Sell-out Plan Qty": 217, "Closing Stock Qty": 2020}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 220, "Sell-out Fact Qty": 200, "Sell-out Amount (RUB)": 5350900, "Sell-out Plan Qty": 204, "Closing Stock Qty": 1949}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 232, "Sell-out Fact Qty": 211, "Sell-out Amount (RUB)": 5516108, "Sell-out Plan Qty": 215, "Closing Stock Qty": 1794}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 187, "Sell-out Fact Qty": 170, "Sell-out Amount (RUB)": 4609539, "Sell-out Plan Qty": 173, "Closing Stock Qty": 1748}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 194, "Sell-out Fact Qty": 177, "Sell-out Amount (RUB)": 4923274, "Sell-out Plan Qty": 180, "Closing Stock Qty": 1874}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 198, "Sell-out Fact Qty": 180, "Sell-out Amount (RUB)": 5070335, "Sell-out Plan Qty": 183, "Closing Stock Qty": 1723}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "FS Cooker", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 145, "Sell-out Fact Qty": 132, "Sell-out Amount (RUB)": 4178269, "Sell-out Plan Qty": 134, "Closing Stock Qty": 1577}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 206, "Sell-out Fact Qty": 188, "Sell-out Amount (RUB)": 5404489, "Sell-out Plan Qty": 191, "Closing Stock Qty": 1438}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 146, "Sell-out Fact Qty": 133, "Sell-out Amount (RUB)": 4183966, "Sell-out Plan Qty": 135, "Closing Stock Qty": 1334}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 181, "Sell-out Fact Qty": 165, "Sell-out Amount (RUB)": 5188499, "Sell-out Plan Qty": 168, "Closing Stock Qty": 1176}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 145, "Sell-out Fact Qty": 132, "Sell-out Amount (RUB)": 4386849, "Sell-out Plan Qty": 134, "Closing Stock Qty": 1658}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 167, "Sell-out Fact Qty": 152, "Sell-out Amount (RUB)": 5066473, "Sell-out Plan Qty": 155, "Closing Stock Qty": 1706}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 195, "Sell-out Fact Qty": 178, "Sell-out Amount (RUB)": 5456675, "Sell-out Plan Qty": 181, "Closing Stock Qty": 1592}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 151, "Sell-out Fact Qty": 138, "Sell-out Amount (RUB)": 4413342, "Sell-out Plan Qty": 140, "Closing Stock Qty": 1640}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 154, "Sell-out Fact Qty": 140, "Sell-out Amount (RUB)": 4553620, "Sell-out Plan Qty": 142, "Closing Stock Qty": 2397}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 155, "Sell-out Fact Qty": 141, "Sell-out Amount (RUB)": 4317149, "Sell-out Plan Qty": 143, "Closing Stock Qty": 2256}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 195, "Sell-out Fact Qty": 178, "Sell-out Amount (RUB)": 5831710, "Sell-out Plan Qty": 181, "Closing Stock Qty": 2078}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 225, "Sell-out Fact Qty": 205, "Sell-out Amount (RUB)": 6528147, "Sell-out Plan Qty": 209, "Closing Stock Qty": 1773}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 160, "Sell-out Fact Qty": 146, "Sell-out Amount (RUB)": 4821106, "Sell-out Plan Qty": 148, "Closing Stock Qty": 1978}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 226, "Sell-out Fact Qty": 206, "Sell-out Amount (RUB)": 6637046, "Sell-out Plan Qty": 210, "Closing Stock Qty": 2009}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 210, "Sell-out Fact Qty": 191, "Sell-out Amount (RUB)": 6258274, "Sell-out Plan Qty": 194, "Closing Stock Qty": 1785}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 201, "Sell-out Fact Qty": 183, "Sell-out Amount (RUB)": 6089061, "Sell-out Plan Qty": 186, "Closing Stock Qty": 2032}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 199, "Sell-out Fact Qty": 181, "Sell-out Amount (RUB)": 6226468, "Sell-out Plan Qty": 184, "Closing Stock Qty": 2206}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 237, "Sell-out Fact Qty": 216, "Sell-out Amount (RUB)": 6607021, "Sell-out Plan Qty": 220, "Closing Stock Qty": 2028}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 183, "Sell-out Fact Qty": 167, "Sell-out Amount (RUB)": 5756015, "Sell-out Plan Qty": 170, "Closing Stock Qty": 2027}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 117, "Sell-out Fact Qty": 107, "Sell-out Amount (RUB)": 3876949, "Sell-out Plan Qty": 109, "Closing Stock Qty": 1908}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "DWS", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 112, "Sell-out Fact Qty": 102, "Sell-out Amount (RUB)": 2631023, "Sell-out Plan Qty": 104, "Closing Stock Qty": 1481}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 112, "Sell-out Fact Qty": 102, "Sell-out Amount (RUB)": 2720881, "Sell-out Plan Qty": 104, "Closing Stock Qty": 1444}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 123, "Sell-out Fact Qty": 112, "Sell-out Amount (RUB)": 2864882, "Sell-out Plan Qty": 114, "Closing Stock Qty": 1336}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 111, "Sell-out Fact Qty": 101, "Sell-out Amount (RUB)": 2459131, "Sell-out Plan Qty": 103, "Closing Stock Qty": 1242}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 97, "Sell-out Fact Qty": 89, "Sell-out Amount (RUB)": 2423040, "Sell-out Plan Qty": 90, "Closing Stock Qty": 1319}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 96, "Sell-out Fact Qty": 88, "Sell-out Amount (RUB)": 2444833, "Sell-out Plan Qty": 89, "Closing Stock Qty": 1417}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 102, "Sell-out Fact Qty": 93, "Sell-out Amount (RUB)": 2486825, "Sell-out Plan Qty": 94, "Closing Stock Qty": 1415}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 116, "Sell-out Fact Qty": 106, "Sell-out Amount (RUB)": 2923573, "Sell-out Plan Qty": 108, "Closing Stock Qty": 1558}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 127, "Sell-out Fact Qty": 116, "Sell-out Amount (RUB)": 3004273, "Sell-out Plan Qty": 118, "Closing Stock Qty": 1558}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 122, "Sell-out Fact Qty": 111, "Sell-out Amount (RUB)": 2841619, "Sell-out Plan Qty": 113, "Closing Stock Qty": 1447}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 127, "Sell-out Fact Qty": 116, "Sell-out Amount (RUB)": 3035410, "Sell-out Plan Qty": 118, "Closing Stock Qty": 1331}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 137, "Sell-out Fact Qty": 125, "Sell-out Amount (RUB)": 3604517, "Sell-out Plan Qty": 127, "Closing Stock Qty": 1586}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 106, "Sell-out Fact Qty": 97, "Sell-out Amount (RUB)": 2781190, "Sell-out Plan Qty": 98, "Closing Stock Qty": 1615}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 156, "Sell-out Fact Qty": 142, "Sell-out Amount (RUB)": 4037730, "Sell-out Plan Qty": 144, "Closing Stock Qty": 1598}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 122, "Sell-out Fact Qty": 111, "Sell-out Amount (RUB)": 3204082, "Sell-out Plan Qty": 113, "Closing Stock Qty": 1452}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 112, "Sell-out Fact Qty": 102, "Sell-out Amount (RUB)": 2914601, "Sell-out Plan Qty": 104, "Closing Stock Qty": 1686}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 143, "Sell-out Fact Qty": 130, "Sell-out Amount (RUB)": 3594824, "Sell-out Plan Qty": 132, "Closing Stock Qty": 1699}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 140, "Sell-out Fact Qty": 128, "Sell-out Amount (RUB)": 3438752, "Sell-out Plan Qty": 130, "Closing Stock Qty": 1589}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 124, "Sell-out Fact Qty": 113, "Sell-out Amount (RUB)": 3014421, "Sell-out Plan Qty": 115, "Closing Stock Qty": 1672}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 102, "Sell-out Fact Qty": 93, "Sell-out Amount (RUB)": 2879946, "Sell-out Plan Qty": 94, "Closing Stock Qty": 1578}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "OVEN", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 35, "Sell-out Fact Qty": 32, "Sell-out Amount (RUB)": 567892, "Sell-out Plan Qty": 32, "Closing Stock Qty": 741}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 40, "Sell-out Fact Qty": 37, "Sell-out Amount (RUB)": 656770, "Sell-out Plan Qty": 37, "Closing Stock Qty": 751}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 48, "Sell-out Fact Qty": 44, "Sell-out Amount (RUB)": 692364, "Sell-out Plan Qty": 44, "Closing Stock Qty": 712}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 52, "Sell-out Fact Qty": 48, "Sell-out Amount (RUB)": 854012, "Sell-out Plan Qty": 48, "Closing Stock Qty": 656}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 64, "Sell-out Fact Qty": 59, "Sell-out Amount (RUB)": 1093878, "Sell-out Plan Qty": 60, "Closing Stock Qty": 702}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 56, "Sell-out Fact Qty": 51, "Sell-out Amount (RUB)": 1013846, "Sell-out Plan Qty": 52, "Closing Stock Qty": 709}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 55, "Sell-out Fact Qty": 50, "Sell-out Amount (RUB)": 876295, "Sell-out Plan Qty": 51, "Closing Stock Qty": 692}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 60, "Sell-out Fact Qty": 55, "Sell-out Amount (RUB)": 961312, "Sell-out Plan Qty": 56, "Closing Stock Qty": 680}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 40, "Sell-out Fact Qty": 37, "Sell-out Amount (RUB)": 649495, "Sell-out Plan Qty": 37, "Closing Stock Qty": 660}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 47, "Sell-out Fact Qty": 43, "Sell-out Amount (RUB)": 757282, "Sell-out Plan Qty": 43, "Closing Stock Qty": 617}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 50, "Sell-out Fact Qty": 46, "Sell-out Amount (RUB)": 832860, "Sell-out Plan Qty": 46, "Closing Stock Qty": 571}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 74, "Sell-out Fact Qty": 68, "Sell-out Amount (RUB)": 1216403, "Sell-out Plan Qty": 69, "Closing Stock Qty": 607}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 33, "Sell-out Fact Qty": 30, "Sell-out Amount (RUB)": 638430, "Sell-out Plan Qty": 30, "Closing Stock Qty": 741}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 50, "Sell-out Fact Qty": 46, "Sell-out Amount (RUB)": 856097, "Sell-out Plan Qty": 46, "Closing Stock Qty": 746}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 59, "Sell-out Fact Qty": 54, "Sell-out Amount (RUB)": 973231, "Sell-out Plan Qty": 55, "Closing Stock Qty": 670}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 61, "Sell-out Fact Qty": 56, "Sell-out Amount (RUB)": 1127268, "Sell-out Plan Qty": 57, "Closing Stock Qty": 810}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 61, "Sell-out Fact Qty": 56, "Sell-out Amount (RUB)": 972834, "Sell-out Plan Qty": 57, "Closing Stock Qty": 829}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 73, "Sell-out Fact Qty": 67, "Sell-out Amount (RUB)": 1218729, "Sell-out Plan Qty": 68, "Closing Stock Qty": 770}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 42, "Sell-out Fact Qty": 39, "Sell-out Amount (RUB)": 758689, "Sell-out Plan Qty": 39, "Closing Stock Qty": 815}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 30, "Sell-out Fact Qty": 28, "Sell-out Amount (RUB)": 675280, "Sell-out Plan Qty": 28, "Closing Stock Qty": 784}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "BI MWO", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 95, "Sell-out Fact Qty": 87, "Sell-out Amount (RUB)": 1432980, "Sell-out Plan Qty": 88, "Closing Stock Qty": 1239}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 100, "Sell-out Fact Qty": 91, "Sell-out Amount (RUB)": 1390987, "Sell-out Plan Qty": 92, "Closing Stock Qty": 1199}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 99, "Sell-out Fact Qty": 90, "Sell-out Amount (RUB)": 1375356, "Sell-out Plan Qty": 91, "Closing Stock Qty": 1098}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 115, "Sell-out Fact Qty": 105, "Sell-out Amount (RUB)": 1686957, "Sell-out Plan Qty": 107, "Closing Stock Qty": 1005}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 92, "Sell-out Fact Qty": 84, "Sell-out Amount (RUB)": 1282850, "Sell-out Plan Qty": 85, "Closing Stock Qty": 1021}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 93, "Sell-out Fact Qty": 85, "Sell-out Amount (RUB)": 1484705, "Sell-out Plan Qty": 86, "Closing Stock Qty": 1016}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 101, "Sell-out Fact Qty": 92, "Sell-out Amount (RUB)": 1694996, "Sell-out Plan Qty": 93, "Closing Stock Qty": 964}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 93, "Sell-out Fact Qty": 85, "Sell-out Amount (RUB)": 1462113, "Sell-out Plan Qty": 86, "Closing Stock Qty": 1098}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 91, "Sell-out Fact Qty": 83, "Sell-out Amount (RUB)": 1314902, "Sell-out Plan Qty": 84, "Closing Stock Qty": 1074}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 93, "Sell-out Fact Qty": 85, "Sell-out Amount (RUB)": 1433725, "Sell-out Plan Qty": 86, "Closing Stock Qty": 989}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 102, "Sell-out Fact Qty": 93, "Sell-out Amount (RUB)": 1502249, "Sell-out Plan Qty": 94, "Closing Stock Qty": 896}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 143, "Sell-out Fact Qty": 130, "Sell-out Amount (RUB)": 2326096, "Sell-out Plan Qty": 132, "Closing Stock Qty": 2073}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 115, "Sell-out Fact Qty": 105, "Sell-out Amount (RUB)": 1824090, "Sell-out Plan Qty": 107, "Closing Stock Qty": 2059}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 130, "Sell-out Fact Qty": 119, "Sell-out Amount (RUB)": 2013244, "Sell-out Plan Qty": 121, "Closing Stock Qty": 2052}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 119, "Sell-out Fact Qty": 109, "Sell-out Amount (RUB)": 1879320, "Sell-out Plan Qty": 111, "Closing Stock Qty": 1917}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 130, "Sell-out Fact Qty": 119, "Sell-out Amount (RUB)": 1780683, "Sell-out Plan Qty": 121, "Closing Stock Qty": 1850}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 116, "Sell-out Fact Qty": 106, "Sell-out Amount (RUB)": 1771358, "Sell-out Plan Qty": 108, "Closing Stock Qty": 2244}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 119, "Sell-out Fact Qty": 109, "Sell-out Amount (RUB)": 1782853, "Sell-out Plan Qty": 111, "Closing Stock Qty": 2173}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 105, "Sell-out Fact Qty": 96, "Sell-out Amount (RUB)": 1703082, "Sell-out Plan Qty": 97, "Closing Stock Qty": 2202}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 99, "Sell-out Fact Qty": 90, "Sell-out Amount (RUB)": 1755464, "Sell-out Plan Qty": 91, "Closing Stock Qty": 2129}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "Electric Hob", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 77, "Sell-out Fact Qty": 70, "Sell-out Amount (RUB)": 957983, "Sell-out Plan Qty": 71, "Closing Stock Qty": 1088}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 94, "Sell-out Fact Qty": 86, "Sell-out Amount (RUB)": 1291544, "Sell-out Plan Qty": 87, "Closing Stock Qty": 1131}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 111, "Sell-out Fact Qty": 101, "Sell-out Amount (RUB)": 1597802, "Sell-out Plan Qty": 103, "Closing Stock Qty": 1040}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 81, "Sell-out Fact Qty": 74, "Sell-out Amount (RUB)": 1196907, "Sell-out Plan Qty": 75, "Closing Stock Qty": 961}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 84, "Sell-out Fact Qty": 77, "Sell-out Amount (RUB)": 1164221, "Sell-out Plan Qty": 78, "Closing Stock Qty": 989}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 58, "Sell-out Fact Qty": 53, "Sell-out Amount (RUB)": 876789, "Sell-out Plan Qty": 54, "Closing Stock Qty": 981}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 91, "Sell-out Fact Qty": 83, "Sell-out Amount (RUB)": 1302866, "Sell-out Plan Qty": 84, "Closing Stock Qty": 926}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 79, "Sell-out Fact Qty": 72, "Sell-out Amount (RUB)": 979867, "Sell-out Plan Qty": 73, "Closing Stock Qty": 856}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 67, "Sell-out Fact Qty": 61, "Sell-out Amount (RUB)": 940846, "Sell-out Plan Qty": 62, "Closing Stock Qty": 1018}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 95, "Sell-out Fact Qty": 87, "Sell-out Amount (RUB)": 1308291, "Sell-out Plan Qty": 88, "Closing Stock Qty": 931}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 81, "Sell-out Fact Qty": 74, "Sell-out Amount (RUB)": 1169810, "Sell-out Plan Qty": 75, "Closing Stock Qty": 857}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 91, "Sell-out Fact Qty": 83, "Sell-out Amount (RUB)": 1243007, "Sell-out Plan Qty": 84, "Closing Stock Qty": 975}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 95, "Sell-out Fact Qty": 87, "Sell-out Amount (RUB)": 1358453, "Sell-out Plan Qty": 88, "Closing Stock Qty": 1052}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 101, "Sell-out Fact Qty": 92, "Sell-out Amount (RUB)": 1310755, "Sell-out Plan Qty": 93, "Closing Stock Qty": 989}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 107, "Sell-out Fact Qty": 98, "Sell-out Amount (RUB)": 1406518, "Sell-out Plan Qty": 99, "Closing Stock Qty": 868}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 73, "Sell-out Fact Qty": 67, "Sell-out Amount (RUB)": 1015325, "Sell-out Plan Qty": 68, "Closing Stock Qty": 890}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 91, "Sell-out Fact Qty": 83, "Sell-out Amount (RUB)": 1343707, "Sell-out Plan Qty": 84, "Closing Stock Qty": 1173}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 141, "Sell-out Fact Qty": 129, "Sell-out Amount (RUB)": 2019672, "Sell-out Plan Qty": 131, "Closing Stock Qty": 1056}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 78, "Sell-out Fact Qty": 71, "Sell-out Amount (RUB)": 1168775, "Sell-out Plan Qty": 72, "Closing Stock Qty": 1030}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 64, "Sell-out Fact Qty": 59, "Sell-out Amount (RUB)": 939859, "Sell-out Plan Qty": 60, "Closing Stock Qty": 967}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "Gas Hob", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 69, "Sell-out Fact Qty": 63, "Sell-out Amount (RUB)": 702100, "Sell-out Plan Qty": 64, "Closing Stock Qty": 1381}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 99, "Sell-out Fact Qty": 90, "Sell-out Amount (RUB)": 920333, "Sell-out Plan Qty": 91, "Closing Stock Qty": 1452}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 97, "Sell-out Fact Qty": 89, "Sell-out Amount (RUB)": 1056206, "Sell-out Plan Qty": 90, "Closing Stock Qty": 1368}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 71, "Sell-out Fact Qty": 65, "Sell-out Amount (RUB)": 753219, "Sell-out Plan Qty": 66, "Closing Stock Qty": 1298}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 92, "Sell-out Fact Qty": 84, "Sell-out Amount (RUB)": 876514, "Sell-out Plan Qty": 85, "Closing Stock Qty": 1291}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 71, "Sell-out Fact Qty": 65, "Sell-out Amount (RUB)": 825005, "Sell-out Plan Qty": 66, "Closing Stock Qty": 1378}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 55, "Sell-out Fact Qty": 50, "Sell-out Amount (RUB)": 462121, "Sell-out Plan Qty": 51, "Closing Stock Qty": 1354}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 58, "Sell-out Fact Qty": 53, "Sell-out Amount (RUB)": 512688, "Sell-out Plan Qty": 54, "Closing Stock Qty": 1330}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 78, "Sell-out Fact Qty": 71, "Sell-out Amount (RUB)": 736823, "Sell-out Plan Qty": 72, "Closing Stock Qty": 1403}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 75, "Sell-out Fact Qty": 69, "Sell-out Amount (RUB)": 828929, "Sell-out Plan Qty": 70, "Closing Stock Qty": 1334}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 92, "Sell-out Fact Qty": 84, "Sell-out Amount (RUB)": 916678, "Sell-out Plan Qty": 85, "Closing Stock Qty": 1250}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 127, "Sell-out Fact Qty": 116, "Sell-out Amount (RUB)": 1259351, "Sell-out Plan Qty": 118, "Closing Stock Qty": 1434}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 121, "Sell-out Fact Qty": 110, "Sell-out Amount (RUB)": 1049112, "Sell-out Plan Qty": 112, "Closing Stock Qty": 1459}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 129, "Sell-out Fact Qty": 118, "Sell-out Amount (RUB)": 1034330, "Sell-out Plan Qty": 120, "Closing Stock Qty": 1417}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 101, "Sell-out Fact Qty": 92, "Sell-out Amount (RUB)": 992190, "Sell-out Plan Qty": 93, "Closing Stock Qty": 1305}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 80, "Sell-out Fact Qty": 73, "Sell-out Amount (RUB)": 904036, "Sell-out Plan Qty": 74, "Closing Stock Qty": 1375}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 78, "Sell-out Fact Qty": 71, "Sell-out Amount (RUB)": 820321, "Sell-out Plan Qty": 72, "Closing Stock Qty": 1562}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 96, "Sell-out Fact Qty": 88, "Sell-out Amount (RUB)": 852758, "Sell-out Plan Qty": 89, "Closing Stock Qty": 1495}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 81, "Sell-out Fact Qty": 74, "Sell-out Amount (RUB)": 841660, "Sell-out Plan Qty": 75, "Closing Stock Qty": 1478}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 50, "Sell-out Fact Qty": 46, "Sell-out Amount (RUB)": 567215, "Sell-out Plan Qty": 46, "Closing Stock Qty": 1424}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "MDA", "Brand": "Midea", "Model": "Cooker Hood", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 424, "Sell-out Fact Qty": 386, "Sell-out Amount (RUB)": 2139742, "Sell-out Plan Qty": 393, "Closing Stock Qty": 3515}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 394, "Sell-out Fact Qty": 359, "Sell-out Amount (RUB)": 2088319, "Sell-out Plan Qty": 366, "Closing Stock Qty": 3695}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 433, "Sell-out Fact Qty": 394, "Sell-out Amount (RUB)": 2202956, "Sell-out Plan Qty": 401, "Closing Stock Qty": 3330}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 422, "Sell-out Fact Qty": 384, "Sell-out Amount (RUB)": 2132794, "Sell-out Plan Qty": 391, "Closing Stock Qty": 2899}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 592, "Sell-out Fact Qty": 539, "Sell-out Amount (RUB)": 2857250, "Sell-out Plan Qty": 549, "Closing Stock Qty": 4167}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 585, "Sell-out Fact Qty": 532, "Sell-out Amount (RUB)": 2992292, "Sell-out Plan Qty": 542, "Closing Stock Qty": 3691}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 610, "Sell-out Fact Qty": 555, "Sell-out Amount (RUB)": 3036369, "Sell-out Plan Qty": 566, "Closing Stock Qty": 3167}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 611, "Sell-out Fact Qty": 556, "Sell-out Amount (RUB)": 3012324, "Sell-out Plan Qty": 567, "Closing Stock Qty": 3338}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 711, "Sell-out Fact Qty": 647, "Sell-out Amount (RUB)": 3441165, "Sell-out Plan Qty": 659, "Closing Stock Qty": 3133}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 759, "Sell-out Fact Qty": 690, "Sell-out Amount (RUB)": 3834524, "Sell-out Plan Qty": 703, "Closing Stock Qty": 2443}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 603, "Sell-out Fact Qty": 549, "Sell-out Amount (RUB)": 3259517, "Sell-out Plan Qty": 559, "Closing Stock Qty": 1894}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 663, "Sell-out Fact Qty": 603, "Sell-out Amount (RUB)": 3579801, "Sell-out Plan Qty": 615, "Closing Stock Qty": 2853}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 644, "Sell-out Fact Qty": 586, "Sell-out Amount (RUB)": 3544784, "Sell-out Plan Qty": 597, "Closing Stock Qty": 3636}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 744, "Sell-out Fact Qty": 677, "Sell-out Amount (RUB)": 3822902, "Sell-out Plan Qty": 690, "Closing Stock Qty": 3452}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 588, "Sell-out Fact Qty": 535, "Sell-out Amount (RUB)": 2981787, "Sell-out Plan Qty": 545, "Closing Stock Qty": 2820}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 646, "Sell-out Fact Qty": 588, "Sell-out Amount (RUB)": 3209987, "Sell-out Plan Qty": 599, "Closing Stock Qty": 2458}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 502, "Sell-out Fact Qty": 457, "Sell-out Amount (RUB)": 2815039, "Sell-out Plan Qty": 466, "Closing Stock Qty": 2696}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 489, "Sell-out Fact Qty": 445, "Sell-out Amount (RUB)": 2711761, "Sell-out Plan Qty": 453, "Closing Stock Qty": 3593}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 564, "Sell-out Fact Qty": 513, "Sell-out Amount (RUB)": 3412127, "Sell-out Plan Qty": 523, "Closing Stock Qty": 3238}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 618, "Sell-out Fact Qty": 562, "Sell-out Amount (RUB)": 3745213, "Sell-out Plan Qty": 573, "Closing Stock Qty": 2812}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "SDA", "Brand": "Midea", "Model": "FS MWO", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 163, "Sell-out Fact Qty": 149, "Sell-out Amount (RUB)": 1520381, "Sell-out Plan Qty": 151, "Closing Stock Qty": 1805}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 154, "Sell-out Fact Qty": 140, "Sell-out Amount (RUB)": 1554068, "Sell-out Plan Qty": 142, "Closing Stock Qty": 1857}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 290, "Sell-out Fact Qty": 264, "Sell-out Amount (RUB)": 2642942, "Sell-out Plan Qty": 269, "Closing Stock Qty": 1589}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 209, "Sell-out Fact Qty": 190, "Sell-out Amount (RUB)": 2167964, "Sell-out Plan Qty": 193, "Closing Stock Qty": 1526}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 234, "Sell-out Fact Qty": 213, "Sell-out Amount (RUB)": 1867361, "Sell-out Plan Qty": 217, "Closing Stock Qty": 1496}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 177, "Sell-out Fact Qty": 161, "Sell-out Amount (RUB)": 1590726, "Sell-out Plan Qty": 164, "Closing Stock Qty": 1698}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 244, "Sell-out Fact Qty": 222, "Sell-out Amount (RUB)": 2394034, "Sell-out Plan Qty": 226, "Closing Stock Qty": 1502}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 300, "Sell-out Fact Qty": 273, "Sell-out Amount (RUB)": 2672741, "Sell-out Plan Qty": 278, "Closing Stock Qty": 1728}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 348, "Sell-out Fact Qty": 317, "Sell-out Amount (RUB)": 2784937, "Sell-out Plan Qty": 323, "Closing Stock Qty": 1750}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 335, "Sell-out Fact Qty": 305, "Sell-out Amount (RUB)": 2807143, "Sell-out Plan Qty": 311, "Closing Stock Qty": 1445}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 242, "Sell-out Fact Qty": 220, "Sell-out Amount (RUB)": 2169247, "Sell-out Plan Qty": 224, "Closing Stock Qty": 1225}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 207, "Sell-out Fact Qty": 189, "Sell-out Amount (RUB)": 2105782, "Sell-out Plan Qty": 192, "Closing Stock Qty": 1274}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 157, "Sell-out Fact Qty": 143, "Sell-out Amount (RUB)": 1486274, "Sell-out Plan Qty": 145, "Closing Stock Qty": 2079}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 211, "Sell-out Fact Qty": 192, "Sell-out Amount (RUB)": 1908711, "Sell-out Plan Qty": 195, "Closing Stock Qty": 2078}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 237, "Sell-out Fact Qty": 216, "Sell-out Amount (RUB)": 2291314, "Sell-out Plan Qty": 220, "Closing Stock Qty": 1756}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 354, "Sell-out Fact Qty": 322, "Sell-out Amount (RUB)": 2689166, "Sell-out Plan Qty": 328, "Closing Stock Qty": 1485}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 273, "Sell-out Fact Qty": 249, "Sell-out Amount (RUB)": 2203090, "Sell-out Plan Qty": 253, "Closing Stock Qty": 1542}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 203, "Sell-out Fact Qty": 185, "Sell-out Amount (RUB)": 1597320, "Sell-out Plan Qty": 188, "Closing Stock Qty": 1427}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 168, "Sell-out Fact Qty": 153, "Sell-out Amount (RUB)": 1362170, "Sell-out Plan Qty": 156, "Closing Stock Qty": 1351}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 124, "Sell-out Fact Qty": 113, "Sell-out Amount (RUB)": 1406511, "Sell-out Plan Qty": 115, "Closing Stock Qty": 1295}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "SDA", "Brand": "Midea", "Model": "VC all", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 48, "Sell-out Fact Qty": 44, "Sell-out Amount (RUB)": 184457, "Sell-out Plan Qty": 44, "Closing Stock Qty": 490}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 33, "Sell-out Fact Qty": 30, "Sell-out Amount (RUB)": 142231, "Sell-out Plan Qty": 30, "Closing Stock Qty": 548}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 80, "Sell-out Fact Qty": 73, "Sell-out Amount (RUB)": 300264, "Sell-out Plan Qty": 74, "Closing Stock Qty": 494}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 58, "Sell-out Fact Qty": 53, "Sell-out Amount (RUB)": 247019, "Sell-out Plan Qty": 54, "Closing Stock Qty": 431}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 80, "Sell-out Fact Qty": 73, "Sell-out Amount (RUB)": 347991, "Sell-out Plan Qty": 74, "Closing Stock Qty": 468}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 39, "Sell-out Fact Qty": 36, "Sell-out Amount (RUB)": 180487, "Sell-out Plan Qty": 36, "Closing Stock Qty": 589}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 79, "Sell-out Fact Qty": 72, "Sell-out Amount (RUB)": 353448, "Sell-out Plan Qty": 73, "Closing Stock Qty": 512}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 97, "Sell-out Fact Qty": 89, "Sell-out Amount (RUB)": 410764, "Sell-out Plan Qty": 90, "Closing Stock Qty": 538}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 93, "Sell-out Fact Qty": 85, "Sell-out Amount (RUB)": 357624, "Sell-out Plan Qty": 86, "Closing Stock Qty": 510}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 84, "Sell-out Fact Qty": 77, "Sell-out Amount (RUB)": 348262, "Sell-out Plan Qty": 78, "Closing Stock Qty": 433}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 58, "Sell-out Fact Qty": 53, "Sell-out Amount (RUB)": 254688, "Sell-out Plan Qty": 54, "Closing Stock Qty": 380}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 66, "Sell-out Fact Qty": 60, "Sell-out Amount (RUB)": 265616, "Sell-out Plan Qty": 61, "Closing Stock Qty": 628}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 68, "Sell-out Fact Qty": 62, "Sell-out Amount (RUB)": 267540, "Sell-out Plan Qty": 63, "Closing Stock Qty": 875}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 103, "Sell-out Fact Qty": 94, "Sell-out Amount (RUB)": 389853, "Sell-out Plan Qty": 95, "Closing Stock Qty": 828}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 62, "Sell-out Fact Qty": 57, "Sell-out Amount (RUB)": 253992, "Sell-out Plan Qty": 58, "Closing Stock Qty": 779}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 119, "Sell-out Fact Qty": 109, "Sell-out Amount (RUB)": 441996, "Sell-out Plan Qty": 111, "Closing Stock Qty": 697}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 57, "Sell-out Fact Qty": 52, "Sell-out Amount (RUB)": 226280, "Sell-out Plan Qty": 53, "Closing Stock Qty": 810}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 90, "Sell-out Fact Qty": 82, "Sell-out Amount (RUB)": 387654, "Sell-out Plan Qty": 83, "Closing Stock Qty": 966}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 198, "Sell-out Fact Qty": 180, "Sell-out Amount (RUB)": 594649, "Sell-out Plan Qty": 183, "Closing Stock Qty": 805}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 187, "Sell-out Fact Qty": 170, "Sell-out Amount (RUB)": 620734, "Sell-out Plan Qty": 173, "Closing Stock Qty": 677}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "SDA", "Brand": "Midea", "Model": "Air Fryer", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 61, "Sell-out Fact Qty": 56, "Sell-out Amount (RUB)": 252399, "Sell-out Plan Qty": 57, "Closing Stock Qty": 1014}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 41, "Sell-out Fact Qty": 38, "Sell-out Amount (RUB)": 155356, "Sell-out Plan Qty": 38, "Closing Stock Qty": 1077}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 61, "Sell-out Fact Qty": 56, "Sell-out Amount (RUB)": 231813, "Sell-out Plan Qty": 57, "Closing Stock Qty": 1020}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 53, "Sell-out Fact Qty": 49, "Sell-out Amount (RUB)": 206710, "Sell-out Plan Qty": 49, "Closing Stock Qty": 963}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 89, "Sell-out Fact Qty": 81, "Sell-out Amount (RUB)": 334412, "Sell-out Plan Qty": 82, "Closing Stock Qty": 942}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 60, "Sell-out Fact Qty": 55, "Sell-out Amount (RUB)": 241696, "Sell-out Plan Qty": 56, "Closing Stock Qty": 913}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 77, "Sell-out Fact Qty": 70, "Sell-out Amount (RUB)": 308884, "Sell-out Plan Qty": 71, "Closing Stock Qty": 844}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 81, "Sell-out Fact Qty": 74, "Sell-out Amount (RUB)": 317275, "Sell-out Plan Qty": 75, "Closing Stock Qty": 816}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 68, "Sell-out Fact Qty": 62, "Sell-out Amount (RUB)": 271754, "Sell-out Plan Qty": 63, "Closing Stock Qty": 766}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 89, "Sell-out Fact Qty": 81, "Sell-out Amount (RUB)": 388824, "Sell-out Plan Qty": 82, "Closing Stock Qty": 685}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 69, "Sell-out Fact Qty": 63, "Sell-out Amount (RUB)": 281301, "Sell-out Plan Qty": 64, "Closing Stock Qty": 622}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 64, "Sell-out Fact Qty": 59, "Sell-out Amount (RUB)": 271150, "Sell-out Plan Qty": 60, "Closing Stock Qty": 696}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 57, "Sell-out Fact Qty": 52, "Sell-out Amount (RUB)": 227903, "Sell-out Plan Qty": 53, "Closing Stock Qty": 676}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 47, "Sell-out Fact Qty": 43, "Sell-out Amount (RUB)": 171286, "Sell-out Plan Qty": 43, "Closing Stock Qty": 678}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 42, "Sell-out Fact Qty": 39, "Sell-out Amount (RUB)": 169181, "Sell-out Plan Qty": 39, "Closing Stock Qty": 608}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 60, "Sell-out Fact Qty": 55, "Sell-out Amount (RUB)": 254600, "Sell-out Plan Qty": 56, "Closing Stock Qty": 758}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 74, "Sell-out Fact Qty": 68, "Sell-out Amount (RUB)": 338335, "Sell-out Plan Qty": 69, "Closing Stock Qty": 700}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 57, "Sell-out Fact Qty": 52, "Sell-out Amount (RUB)": 248679, "Sell-out Plan Qty": 53, "Closing Stock Qty": 774}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 101, "Sell-out Fact Qty": 92, "Sell-out Amount (RUB)": 452671, "Sell-out Plan Qty": 93, "Closing Stock Qty": 721}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 79, "Sell-out Fact Qty": 72, "Sell-out Amount (RUB)": 359604, "Sell-out Plan Qty": 73, "Closing Stock Qty": 688}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "SDA", "Brand": "Midea", "Model": "Multicooker", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 250, "Sell-out Fact Qty": 228, "Sell-out Amount (RUB)": 404433, "Sell-out Plan Qty": 232, "Closing Stock Qty": 2348}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 257, "Sell-out Fact Qty": 234, "Sell-out Amount (RUB)": 408661, "Sell-out Plan Qty": 238, "Closing Stock Qty": 2603}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 320, "Sell-out Fact Qty": 291, "Sell-out Amount (RUB)": 493474, "Sell-out Plan Qty": 296, "Closing Stock Qty": 2330}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 297, "Sell-out Fact Qty": 270, "Sell-out Amount (RUB)": 436565, "Sell-out Plan Qty": 275, "Closing Stock Qty": 2044}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 369, "Sell-out Fact Qty": 336, "Sell-out Amount (RUB)": 534785, "Sell-out Plan Qty": 342, "Closing Stock Qty": 2885}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 324, "Sell-out Fact Qty": 295, "Sell-out Amount (RUB)": 462279, "Sell-out Plan Qty": 300, "Closing Stock Qty": 4073}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 391, "Sell-out Fact Qty": 356, "Sell-out Amount (RUB)": 569673, "Sell-out Plan Qty": 363, "Closing Stock Qty": 3738}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 425, "Sell-out Fact Qty": 387, "Sell-out Amount (RUB)": 595110, "Sell-out Plan Qty": 394, "Closing Stock Qty": 3741}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 363, "Sell-out Fact Qty": 330, "Sell-out Amount (RUB)": 533192, "Sell-out Plan Qty": 336, "Closing Stock Qty": 3639}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 429, "Sell-out Fact Qty": 390, "Sell-out Amount (RUB)": 673957, "Sell-out Plan Qty": 397, "Closing Stock Qty": 3249}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 390, "Sell-out Fact Qty": 355, "Sell-out Amount (RUB)": 602777, "Sell-out Plan Qty": 362, "Closing Stock Qty": 2894}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 468, "Sell-out Fact Qty": 426, "Sell-out Amount (RUB)": 694833, "Sell-out Plan Qty": 434, "Closing Stock Qty": 3561}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 374, "Sell-out Fact Qty": 340, "Sell-out Amount (RUB)": 566901, "Sell-out Plan Qty": 346, "Closing Stock Qty": 3800}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 480, "Sell-out Fact Qty": 437, "Sell-out Amount (RUB)": 655876, "Sell-out Plan Qty": 445, "Closing Stock Qty": 3473}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 367, "Sell-out Fact Qty": 334, "Sell-out Amount (RUB)": 556903, "Sell-out Plan Qty": 340, "Closing Stock Qty": 3066}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 515, "Sell-out Fact Qty": 469, "Sell-out Amount (RUB)": 714106, "Sell-out Plan Qty": 478, "Closing Stock Qty": 3166}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 480, "Sell-out Fact Qty": 437, "Sell-out Amount (RUB)": 720114, "Sell-out Plan Qty": 445, "Closing Stock Qty": 3817}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 486, "Sell-out Fact Qty": 442, "Sell-out Amount (RUB)": 770114, "Sell-out Plan Qty": 450, "Closing Stock Qty": 5111}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 532, "Sell-out Fact Qty": 484, "Sell-out Amount (RUB)": 836499, "Sell-out Plan Qty": 493, "Closing Stock Qty": 4838}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 520, "Sell-out Fact Qty": 473, "Sell-out Amount (RUB)": 843575, "Sell-out Plan Qty": 482, "Closing Stock Qty": 4556}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "SDA", "Brand": "Midea", "Model": "Kettle", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2025, "Month": 8, "Week": "W31", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 34, "Sell-out Fact Qty": 31, "Sell-out Amount (RUB)": 70358, "Sell-out Plan Qty": 31, "Closing Stock Qty": 148}, {"Year": 2025, "Month": 8, "Week": "W32", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 19, "Sell-out Fact Qty": 18, "Sell-out Amount (RUB)": 48575, "Sell-out Plan Qty": 18, "Closing Stock Qty": 192}, {"Year": 2025, "Month": 8, "Week": "W33", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 44, "Sell-out Fact Qty": 40, "Sell-out Amount (RUB)": 124533, "Sell-out Plan Qty": 40, "Closing Stock Qty": 156}, {"Year": 2025, "Month": 9, "Week": "W34", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 35, "Sell-out Fact Qty": 32, "Sell-out Amount (RUB)": 74572, "Sell-out Plan Qty": 32, "Closing Stock Qty": 118}, {"Year": 2025, "Month": 9, "Week": "W35", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 29, "Sell-out Fact Qty": 27, "Sell-out Amount (RUB)": 66183, "Sell-out Plan Qty": 27, "Closing Stock Qty": 149}, {"Year": 2025, "Month": 9, "Week": "W36", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 17, "Sell-out Fact Qty": 16, "Sell-out Amount (RUB)": 38812, "Sell-out Plan Qty": 16, "Closing Stock Qty": 214}, {"Year": 2025, "Month": 10, "Week": "W37", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 35, "Sell-out Fact Qty": 32, "Sell-out Amount (RUB)": 89657, "Sell-out Plan Qty": 32, "Closing Stock Qty": 189}, {"Year": 2025, "Month": 10, "Week": "W38", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 42, "Sell-out Fact Qty": 39, "Sell-out Amount (RUB)": 96843, "Sell-out Plan Qty": 39, "Closing Stock Qty": 196}, {"Year": 2025, "Month": 10, "Week": "W39", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 20, "Sell-out Fact Qty": 19, "Sell-out Amount (RUB)": 49310, "Sell-out Plan Qty": 19, "Closing Stock Qty": 196}, {"Year": 2025, "Month": 11, "Week": "W40", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 26, "Sell-out Fact Qty": 24, "Sell-out Amount (RUB)": 66272, "Sell-out Plan Qty": 24, "Closing Stock Qty": 172}, {"Year": 2025, "Month": 11, "Week": "W41", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 24, "Sell-out Fact Qty": 22, "Sell-out Amount (RUB)": 64968, "Sell-out Plan Qty": 22, "Closing Stock Qty": 150}, {"Year": 2025, "Month": 11, "Week": "W42", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 25, "Sell-out Fact Qty": 23, "Sell-out Amount (RUB)": 61235, "Sell-out Plan Qty": 23, "Closing Stock Qty": 197}, {"Year": 2025, "Month": 12, "Week": "W43", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 30, "Sell-out Fact Qty": 28, "Sell-out Amount (RUB)": 84649, "Sell-out Plan Qty": 28, "Closing Stock Qty": 154}, {"Year": 2025, "Month": 12, "Week": "W44", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 31, "Sell-out Fact Qty": 29, "Sell-out Amount (RUB)": 77511, "Sell-out Plan Qty": 29, "Closing Stock Qty": 135}, {"Year": 2025, "Month": 12, "Week": "W45", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 17, "Sell-out Fact Qty": 16, "Sell-out Amount (RUB)": 45117, "Sell-out Plan Qty": 16, "Closing Stock Qty": 121}, {"Year": 2026, "Month": 1, "Week": "W46", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 20, "Sell-out Fact Qty": 19, "Sell-out Amount (RUB)": 41600, "Sell-out Plan Qty": 19, "Closing Stock Qty": 107}, {"Year": 2026, "Month": 1, "Week": "W47", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 8, "Sell-out Fact Qty": 8, "Sell-out Amount (RUB)": 18980, "Sell-out Plan Qty": 8, "Closing Stock Qty": 101}, {"Year": 2026, "Month": 1, "Week": "W48", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 4, "Sell-out Fact Qty": 4, "Sell-out Amount (RUB)": 9542, "Sell-out Plan Qty": 4, "Closing Stock Qty": 98}, {"Year": 2026, "Month": 2, "Week": "W49", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 6, "Sell-out Fact Qty": 6, "Sell-out Amount (RUB)": 19636, "Sell-out Plan Qty": 6, "Closing Stock Qty": 93}, {"Year": 2026, "Month": 2, "Week": "W50", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 5, "Sell-out Fact Qty": 5, "Sell-out Amount (RUB)": 9418, "Sell-out Plan Qty": 5, "Closing Stock Qty": 88}, {"Year": 2026, "Month": 3, "Week": "W51", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}, {"Year": 2026, "Month": 3, "Week": "W52", "BU Category": "SDA", "Brand": "Midea", "Model": "Induction Cooker", "Sell-in Qty": 0, "Sell-out Fact Qty": 0, "Sell-out Amount (RUB)": 0, "Sell-out Plan Qty": 0, "Closing Stock Qty": 0}];
+
+// ============ GLOBAL STATE ============
+let currentData = [];
+let currentMetric = 'qty';
+let currentCurrency = 'RUB';
+let selectedMonth = null;
+let chart = null;
+const FX_RATE = 90;
+
+// ============ INITIALIZATION ============
+window.addEventListener('DOMContentLoaded', () => {
+  // Load from localStorage or use sample data
+  const stored = localStorage.getItem('rbt_psi_data');
+  if (stored) {
+    try {
+      currentData = JSON.parse(stored);
+    } catch (e) {
+      currentData = SAMPLE_DATA;
+    }
+  } else {
+    currentData = SAMPLE_DATA;
+  }
+  
+  initFilters();
+  restoreFilters();  // 恢复筛选状态
+  updateDashboard();
+  
+  // Event listeners
+  document.querySelectorAll('.metric-toggle button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const parent = this.parentElement;
+      parent.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      
+      if (this.dataset.metric) {
+        currentMetric = this.dataset.metric;
+      } else if (this.dataset.currency) {
+        currentCurrency = this.dataset.currency;
+      }
+      saveFilters();  // 保存筛选状态
+      updateDashboard();
+    });
+  });
+  
+  ['filterBU', 'filterCategory', 'filterBrand', 'filterWeek'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      saveFilters();  // 保存筛选状态
+      updateDashboard();
+    });
+  });
+  
+  document.getElementById('filterModel').addEventListener('input', debounce(() => {
+    saveFilters();  // 保存筛选状态
+    updateDashboard();
+  }, 300));
+  
+  document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+});
+
+// ============ FILTERS ============
+function initFilters() {
+  const bus = [...new Set(currentData.map(d => d['BU Category']))].sort();
+  const categories = [...new Set(currentData.map(d => d.Model))].sort();
+  const brands = [...new Set(currentData.map(d => d.Brand))].sort();
+  const weeks = [...new Set(currentData.map(d => d.Week))].sort((a, b) => {
+    const wa = parseInt(a.replace('W', ''));
+    const wb = parseInt(b.replace('W', ''));
+    return wa - wb;
+  });
+  
+  const buSelect = document.getElementById('filterBU');
+  buSelect.innerHTML = '<option value="all" selected>All</option>';
+  bus.forEach(bu => {
+    buSelect.innerHTML += `<option value="${bu}">${bu}</option>`;
+  });
+  
+  const categorySelect = document.getElementById('filterCategory');
+  categorySelect.innerHTML = '<option value="all" selected>All</option>';
+  categories.forEach(cat => {
+    categorySelect.innerHTML += `<option value="${cat}">${cat}</option>`;
+  });
+  
+  const brandSelect = document.getElementById('filterBrand');
+  brandSelect.innerHTML = '<option value="all" selected>All</option>';
+  brands.forEach(brand => {
+    brandSelect.innerHTML += `<option value="${brand}">${brand}</option>`;
+  });
+  
+  const weekSelect = document.getElementById('filterWeek');
+  weekSelect.innerHTML = '<option value="all" selected>All</option>';
+  weeks.forEach(week => {
+    weekSelect.innerHTML += `<option value="${week}">${week}</option>`;
+  });
+  
+  // Update meta
+  document.getElementById('metaModels').textContent = categories.length;
+  document.getElementById('metaBU').textContent = bus.length;
+  document.getElementById('metaBrands').textContent = brands.length;
+  document.getElementById('metaWeeks').textContent = weeks.length;
+  
+  const lastWeek = weeks[weeks.length - 1] || 'W49';
+  document.getElementById('dataCutWeek').textContent = lastWeek;
+  
+  // Update time
+  const stored = localStorage.getItem('rbt_psi_update_time');
+  document.getElementById('updateTime').textContent = stored || new Date().toLocaleString('zh-CN');
+  document.getElementById('dataRows').textContent = currentData.length;
+}
+
+function resetFilters() {
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+  
+  document.querySelectorAll('.metric-toggle button').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  document.querySelector('[data-metric="qty"]').classList.add('active');
+  document.querySelector('[data-currency="RUB"]').classList.add('active');
+  
+  currentMetric = 'qty';
+  currentCurrency = 'RUB';
+  selectedMonth = null;
+  
+  // 清除保存的筛选状态
+  localStorage.removeItem('rbt_psi_filters');
+  
+  updateDashboard();
+}
+
+// ============ FILTER STATE PERSISTENCE ============
+function saveFilters() {
+  const filters = {
+    bu: Array.from(document.getElementById('filterBU').selectedOptions).map(o => o.value),
+    category: Array.from(document.getElementById('filterCategory').selectedOptions).map(o => o.value),
+    brand: Array.from(document.getElementById('filterBrand').selectedOptions).map(o => o.value),
+    week: Array.from(document.getElementById('filterWeek').selectedOptions).map(o => o.value),
+    model: document.getElementById('filterModel').value,
+    metric: currentMetric,
+    currency: currentCurrency
+  };
+  localStorage.setItem('rbt_psi_filters', JSON.stringify(filters));
+}
+
+function restoreFilters() {
+  const saved = localStorage.getItem('rbt_psi_filters');
+  if (!saved) return;
+  
+  try {
+    const filters = JSON.parse(saved);
+    
+    // Restore BU
+    const buSelect = document.getElementById('filterBU');
+    Array.from(buSelect.options).forEach(opt => {
+      opt.selected = filters.bu.includes(opt.value);
+    });
+    
+    // Restore Category
+    const categorySelect = document.getElementById('filterCategory');
+    Array.from(categorySelect.options).forEach(opt => {
+      opt.selected = filters.category.includes(opt.value);
+    });
+    
+    // Restore Brand
+    const brandSelect = document.getElementById('filterBrand');
+    Array.from(brandSelect.options).forEach(opt => {
+      opt.selected = filters.brand.includes(opt.value);
+    });
+    
+    // Restore Week
+    const weekSelect = document.getElementById('filterWeek');
+    Array.from(weekSelect.options).forEach(opt => {
+      opt.selected = filters.week.includes(opt.value);
+    });
+    
+    // Restore Model
+    document.getElementById('filterModel').value = filters.model || '';
+    
+    // Restore Metric
+    currentMetric = filters.metric || 'qty';
+    document.querySelectorAll('[data-metric]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.metric === currentMetric);
+    });
+    
+    // Restore Currency
+    currentCurrency = filters.currency || 'RUB';
+    document.querySelectorAll('[data-currency]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.currency === currentCurrency);
+    });
+    
+  } catch (e) {
+    console.error('Failed to restore filters:', e);
+  }
+}
+
+function getFilteredData() {
+  const buSelect = document.getElementById('filterBU');
+  const categorySelect = document.getElementById('filterCategory');
+  const brandSelect = document.getElementById('filterBrand');
+  const weekSelect = document.getElementById('filterWeek');
+  
+  const buFilter = Array.from(buSelect.selectedOptions).map(o => o.value);
+  const categoryFilter = Array.from(categorySelect.selectedOptions).map(o => o.value);
+  const brandFilter = Array.from(brandSelect.selectedOptions).map(o => o.value);
+  const weekFilter = Array.from(weekSelect.selectedOptions).map(o => o.value);
+  const modelSearch = document.getElementById('filterModel').value.trim();
+  
+  // 调试信息
+  console.log('Filters:', { buFilter, categoryFilter, brandFilter, weekFilter });
+  
+  let filtered = currentData;
+  
+  // BU Category 筛选
+  if (!buFilter.includes('all') && buFilter.length > 0) {
+    filtered = filtered.filter(d => buFilter.includes(d['BU Category']));
+  }
+  
+  // Category 筛选（按Model字段）
+  if (!categoryFilter.includes('all') && categoryFilter.length > 0) {
+    filtered = filtered.filter(d => categoryFilter.includes(d.Model));
+  }
+  
+  // Brand 筛选
+  if (!brandFilter.includes('all') && brandFilter.length > 0) {
+    filtered = filtered.filter(d => brandFilter.includes(d.Brand));
+  }
+  
+  // Week 筛选
+  if (!weekFilter.includes('all') && weekFilter.length > 0) {
+    filtered = filtered.filter(d => weekFilter.includes(d.Week));
+  }
+  
+  // Model Search 筛选
+  if (modelSearch) {
+    const keywords = modelSearch.split(/[,\s]+/).filter(k => k);
+    if (keywords.length > 0) {
+      filtered = filtered.filter(d => {
+        return keywords.some(kw => d.Model.toLowerCase().includes(kw.toLowerCase()));
+      });
+    }
+  }
+  
+  // 月份筛选（点击图表时）
+  if (selectedMonth !== null) {
+    filtered = filtered.filter(d => d.Month === selectedMonth);
+  }
+  
+  console.log('Filtered data:', filtered.length, 'rows');
+  
+  return filtered;
+}
+
+// ============ DASHBOARD UPDATE ============
+function updateDashboard() {
+  const filtered = getFilteredData();
+  
+  if (filtered.length === 0) {
+    showEmptyState();
+    return;
+  }
+  
+  // Calculate KPIs
+  const sellin = filtered.reduce((sum, d) => sum + (d['Sell-in Qty'] || 0), 0);
+  const sellout = filtered.reduce((sum, d) => sum + (d['Sell-out Fact Qty'] || 0), 0);
+  const selloutPlan = filtered.reduce((sum, d) => sum + (d['Sell-out Plan Qty'] || 0), 0);
+  const amount = filtered.reduce((sum, d) => sum + (d['Sell-out Amount (RUB)'] || 0), 0);
+  
+  // Get latest stock
+  const weeks = [...new Set(filtered.map(d => d.Week))].sort((a, b) => {
+    return parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''));
+  });
+  const lastWeek = weeks[weeks.length - 1];
+  const lastWeekData = filtered.filter(d => d.Week === lastWeek);
+  const stock = lastWeekData.reduce((sum, d) => sum + (d['Closing Stock Qty'] || 0), 0);
+  
+  // Calculate WOI (last 4 weeks average)
+  const last4Weeks = weeks.slice(-4);
+  const last4WeeksData = filtered.filter(d => last4Weeks.includes(d.Week));
+  const avgWeeklySellout = last4WeeksData.reduce((sum, d) => sum + (d['Sell-out Fact Qty'] || 0), 0) / Math.max(last4Weeks.length, 1);
+  const woi = avgWeeklySellout > 0 ? stock / avgWeeklySellout : 0;
+  
+  // Update KPIs
+  document.getElementById('kpiSellin').textContent = formatNumber(sellin);
+  document.getElementById('kpiSellinSub').textContent = `units · ${lastWeek} · ${weeks.length} weeks`;
+  
+  document.getElementById('kpiSellout').textContent = formatNumber(sellout);
+  const achievement = selloutPlan > 0 ? Math.min((sellout / selloutPlan) * 100, 100) : 0;
+  document.getElementById('kpiSelloutSub').textContent = `Plan ${formatNumber(selloutPlan)} · Achievement ${achievement.toFixed(1)}%`;
+  
+  const displayAmount = currentCurrency === 'USD' ? amount / FX_RATE : amount;
+  document.getElementById('kpiAmount').textContent = formatCurrency(displayAmount);
+  document.getElementById('kpiAmountSub').textContent = formatNumber(displayAmount) + ' ' + currentCurrency;
+  
+  document.getElementById('kpiStock').textContent = formatNumber(stock);
+  document.getElementById('kpiStockSub').textContent = `units at ${lastWeek} · WOI ${woi.toFixed(1)} weeks`;
+  
+  // Aggregate by month
+  const monthlyData = aggregateByMonth(filtered);
+  
+  // Update chart
+  updateChart(monthlyData);
+  
+  // Update table
+  updateTable(monthlyData);
+}
+
+function aggregateByMonth(data) {
+  const monthly = {};
+  
+  data.forEach(d => {
+    const key = `${d.Year}-${String(d.Month).padStart(2, '0')}`;
+    if (!monthly[key]) {
+      monthly[key] = { year: d.Year, month: d.Month, sellout: 0, amount: 0 };
+    }
+    monthly[key].sellout += d['Sell-out Fact Qty'] || 0;
+    monthly[key].amount += d['Sell-out Amount (RUB)'] || 0;
+  });
+  
+  return Object.values(monthly).sort((a, b) => {
+    if (a.year !== b.year) return a.year - b.year;
+    return a.month - b.month;
+  });
+}
+
+function showEmptyState() {
+  document.getElementById('kpiSellin').textContent = '--';
+  document.getElementById('kpiSellinSub').textContent = '--';
+  document.getElementById('kpiSellout').textContent = '--';
+  document.getElementById('kpiSelloutSub').textContent = '--';
+  document.getElementById('kpiAmount').textContent = '--';
+  document.getElementById('kpiAmountSub').textContent = '--';
+  document.getElementById('kpiStock').textContent = '--';
+  document.getElementById('kpiStockSub').textContent = '--';
+  
+  if (chart) {
+    chart.clear();
+  }
+  
+  document.getElementById('tableBody').innerHTML = '<tr><td colspan="3" class="empty-state">无匹配数据</td></tr>';
+}
+
+// ============ CHART ============
+function updateChart(monthlyData) {
+  const months = monthlyData.map(d => d.month);
+  const selloutData = monthlyData.map(d => d.sellout);
+  const asp = monthlyData.map(d => d.sellout > 0 ? d.amount / d.sellout : 0);
+  
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chart'));
+    chart.on('click', function(params) {
+      if (params.componentType === 'series' && params.seriesType === 'bar') {
+        const month = months[params.dataIndex];
+        if (selectedMonth === month) {
+          selectedMonth = null;
+        } else {
+          selectedMonth = month;
+        }
+        updateDashboard();
+      }
+    });
+  }
+  
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: function(params) {
+        const month = params[0].axisValue;
+        let html = `<div style="font-weight:600;margin-bottom:4px;">Month ${month}</div>`;
+        params.forEach(p => {
+          const value = currentMetric === 'qty' ? formatNumber(p.value) : formatCurrency(p.value);
+          html += `<div>${p.marker} ${p.seriesName}: ${value}</div>`;
+        });
+        return html;
+      }
+    },
+    legend: {
+      data: ['Sell-out Fact', 'ASP'],
+      bottom: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '15%',
+      top: '3%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: months,
+      axisLabel: { formatter: '{value}月' }
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: currentMetric === 'qty' ? 'Units' : 'Amount',
+        position: 'left'
+      },
+      {
+        type: 'value',
+        name: 'ASP',
+        position: 'right',
+        axisLabel: { formatter: value => formatNumber(value) }
+      }
+    ],
+    series: [
+      {
+        name: 'Sell-out Fact',
+        type: 'bar',
+        data: currentMetric === 'qty' ? selloutData : monthlyData.map(d => {
+          const amt = currentCurrency === 'USD' ? d.amount / FX_RATE : d.amount;
+          return amt;
+        }),
+        itemStyle: { color: '#3b82f6' },
+        emphasis: { itemStyle: { color: '#2563eb' } }
+      },
+      {
+        name: 'ASP',
+        type: 'line',
+        yAxisIndex: 1,
+        data: asp.map(a => currentCurrency === 'USD' ? a / FX_RATE : a),
+        itemStyle: { color: '#f59e0b' },
+        lineStyle: { color: '#f59e0b', width: 2 },
+        symbol: 'circle',
+        symbolSize: 6
+      }
+    ]
+  };
+  
+  chart.setOption(option, true);
+}
+
+// ============ TABLE ============
+function updateTable(monthlyData) {
+  const tbody = document.getElementById('tableBody');
+  
+  if (monthlyData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" class="empty-state">暂无数据</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = monthlyData.map(d => {
+    const asp = d.sellout > 0 ? d.amount / d.sellout : 0;
+    const displayAsp = currentCurrency === 'USD' ? asp / FX_RATE : asp;
+    return `
+      <tr>
+        <td>${d.year}-${String(d.month).padStart(2, '0')}</td>
+        <td>${formatNumber(d.sellout)}</td>
+        <td>${formatNumber(displayAsp)} ${currentCurrency === 'USD' ? '$' : '₽'}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ============ FILE UPLOAD ============
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+      
+      if (jsonData.length === 0) {
+        alert('文件中没有数据');
+        return;
+      }
+      
+      // Validate required columns
+      const required = ['Year', 'Month', 'Week', 'BU Category', 'Brand', 'Model', 'Sell-out Fact Qty'];
+      const columns = Object.keys(jsonData[0]);
+      const missing = required.filter(col => !columns.includes(col));
+      
+      if (missing.length > 0) {
+        alert('缺少必需列: ' + missing.join(', '));
+        return;
+      }
+      
+      // Show preview with merge analysis
+      const existingWeeks = new Set(currentData.map(d => d.Week));
+      const uploadWeeks = [...new Set(newData.map(d => d.Week))].sort((a, b) => parseInt(a.replace('W', '')) - parseInt(b.replace('W', '')));
+      const newWeeks = uploadWeeks.filter(w => !existingWeeks.has(w));
+      const updateWeeks = uploadWeeks.filter(w => existingWeeks.has(w));
+      
+      let mergeInfo = '';
+      if (newWeeks.length > 0) {
+        mergeInfo += `<div class="alert alert-success" style="margin-top:8px;">
+          <strong>📈 新增周:</strong> ${newWeeks.join(', ')} (${newData.filter(d => newWeeks.includes(d.Week)).length} 行)
+        </div>`;
+      }
+      if (updateWeeks.length > 0) {
+        mergeInfo += `<div class="alert alert-warning" style="margin-top:8px;">
+          <strong>🔄 更新周:</strong> ${updateWeeks.join(', ')} (将覆盖旧数据)
+        </div>`;
+      }
+      if (newWeeks.length === 0 && updateWeeks.length === 0) {
+        mergeInfo += `<div class="alert alert-error" style="margin-top:8px;">
+          <strong>⚠️ 无新数据:</strong> 上传的周份均已存在且将被覆盖
+        </div>`;
+      }
+      
+      const preview = `
+        <div class="alert alert-info">
+          <strong>数据预览</strong><br>
+          上传行数: ${newData.length}<br>
+          上传周份: ${uploadWeeks.join(', ')}<br>
+          当前数据行数: ${currentData.length}<br>
+          当前数据周份: ${[...existingWeeks].sort((a,b) => parseInt(a.replace('W','')) - parseInt(b.replace('W',''))).join(', ')}
+        </div>
+        ${mergeInfo}
+        <div style="max-height:200px;overflow:auto;margin-top:12px;">
+          <table style="font-size:12px;">
+            <thead>
+              <tr>${columns.map(c => `<th>${c}</th>`).join('')}</tr>
+            </thead>
+            <tbody>
+              ${newData.slice(0, 5).map(row => `
+                <tr>${columns.map(c => `<td>${row[c] || ''}</td>`).join('')}</tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      
+      document.getElementById('uploadPreview').innerHTML = preview;
+      document.getElementById('uploadModal').classList.add('active');
+      
+      // Store temp data
+      window.tempUploadData = jsonData;
+      
+    } catch (err) {
+      alert('文件解析失败: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  
+  // Reset input
+  event.target.value = '';
+}
+
+function confirmUpload() {
+  if (window.tempUploadData) {
+    const newData = window.tempUploadData;
+    
+    // 智能合并逻辑：检测新周并合并数据
+    const existingWeeks = new Set(currentData.map(d => d.Week));
+    const newWeeks = new Set(newData.map(d => d.Week));
+    
+    const weeksToAdd = [...newWeeks].filter(w => !existingWeeks.has(w));
+    const weeksToUpdate = [...newWeeks].filter(w => existingWeeks.has(w));
+    
+    let mergeResult = '';
+    
+    if (weeksToAdd.length > 0 || weeksToUpdate.length > 0) {
+      // 构建合并后的数据
+      const mergedData = [...currentData];
+      
+      // 移除要更新的周的数据
+      if (weeksToUpdate.length > 0) {
+        const updateSet = new Set(weeksToUpdate);
+        const filtered = mergedData.filter(d => !updateSet.has(d.Week));
+        mergedData.length = 0;
+        mergedData.push(...filtered);
+      }
+      
+      // 添加新数据和更新的数据
+      mergedData.push(...newData);
+      
+      // 按 Year, Month, Week, BU Category, Brand, Model 排序
+      mergedData.sort((a, b) => {
+        if (a.Year !== b.Year) return a.Year - b.Year;
+        if (a.Month !== b.Month) return a.Month - b.Month;
+        const weekA = parseInt(a.Week.replace('W', ''));
+        const weekB = parseInt(b.Week.replace('W', ''));
+        if (weekA !== weekB) return weekA - weekB;
+        if (a['BU Category'] !== b['BU Category']) return a['BU Category'].localeCompare(b['BU Category']);
+        if (a.Brand !== b.Brand) return a.Brand.localeCompare(b.Brand);
+        return a.Model.localeCompare(b.Model);
+      });
+      
+      currentData = mergedData;
+      
+      // 构建合并结果信息
+      const messages = [];
+      if (weeksToAdd.length > 0) {
+        messages.push(`新增 ${weeksToAdd.length} 周数据: ${weeksToAdd.sort((a, b) => parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''))).join(', ')}`);
+      }
+      if (weeksToUpdate.length > 0) {
+        messages.push(`更新 ${weeksToUpdate.length} 周数据: ${weeksToUpdate.sort((a, b) => parseInt(a.replace('W', '')) - parseInt(b.replace('W', ''))).join(', ')}`);
+      }
+      mergeResult = messages.join('\n');
+    } else {
+      mergeResult = '数据已存在，无新增内容';
+    }
+    
+    // 保存到 localStorage
+    localStorage.setItem('rbt_psi_data', JSON.stringify(currentData));
+    localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
+    
+    // 重新初始化筛选器（保留用户筛选状态）
+    const savedFilters = localStorage.getItem('rbt_psi_filters');
+    initFilters();
+    if (savedFilters) {
+      restoreFilters();
+    }
+    updateDashboard();
+    
+    closeModal();
+    alert('数据更新成功！\n\n' + mergeResult);
+  }
+}
+
+function closeModal() {
+  document.getElementById('uploadModal').classList.remove('active');
+  window.tempUploadData = null;
+}
+
+function restoreSampleData() {
+  if (confirm('确定要恢复示例数据吗？当前数据将被覆盖。')) {
+    currentData = SAMPLE_DATA;
+    localStorage.setItem('rbt_psi_data', JSON.stringify(currentData));
+    localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
+    
+    initFilters();
+    updateDashboard();
+    
+    alert('已恢复示例数据');
+  }
+}
+
+function exportData() {
+  const ws = XLSX.utils.json_to_sheet(currentData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data');
+  XLSX.writeFile(wb, 'rbt_psi_data_export.xlsx');
+}
+
+// ============ UTILITIES ============
+function formatNumber(num) {
+  if (num === null || num === undefined || isNaN(num)) return '--';
+  return Math.round(num).toLocaleString('ru-RU');
+}
+
+function formatCurrency(num) {
+  if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+  if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+  if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+  return formatNumber(num);
+}
+
+function debounce(func, wait) {
+  let timeout;
+  return function(...args) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func.apply(this, args), wait);
+  };
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MVM REF PSI Analysis Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f4f6f9;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* ===== Header ===== */
+        .header {
+            background: linear-gradient(135deg, #1a3a6b 0%, #2b579a 50%, #3a6bc5 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+        .header-tag {
+            background: #2ecc71;
+            color: white;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .header-version { font-size: 13px; opacity: 0.8; }
+        .header-subtitle {
+            font-size: 12px;
+            opacity: 0.75;
+            margin-top: 4px;
+        }
+
+        /* ===== Filter Bar ===== */
+        .filter-bar {
+            background: white;
+            padding: 14px 30px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e0e4ea;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 3px; }
+        .filter-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; }
+        .filter-select {
+            padding: 6px 10px;
+            border: 1px solid #d0d5dd;
+            border-radius: 5px;
+            font-size: 13px;
+            background: white;
+            color: #333;
+            min-width: 120px;
+            cursor: pointer;
+        }
+        .filter-select:focus { outline: none; border-color: #2b579a; }
+
+        .btn-group { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+        .btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn-red { background: #e74c3c; color: white; }
+        .btn-orange { background: #f39c12; color: white; }
+        .btn-green { background: #2ecc71; color: white; }
+        .btn-blue { background: #2b579a; color: white; }
+
+        .toggle-group { display: flex; border: 1px solid #d0d5dd; border-radius: 5px; overflow: hidden; }
+        .toggle-btn {
+            padding: 6px 14px;
+            border: none;
+            background: white;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.2s;
+        }
+        .toggle-btn.active { background: #2b579a; color: white; }
+        .toggle-btn:not(:last-child) { border-right: 1px solid #d0d5dd; }
+
+        /* ===== Content Area ===== */
+        .content { padding: 20px 30px; max-width: 1600px; margin: 0 auto; }
+
+        /* ===== Data Status ===== */
+        .data-status {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            font-size: 12px;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2ecc71; margin-right: 6px; }
+
+        /* ===== KPI Cards ===== */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 8px;
+            padding: 18px 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            border-left: 5px solid #ccc;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .kpi-card.purple { border-left-color: #9b59b6; }
+        .kpi-card.green { border-left-color: #2ecc71; }
+        .kpi-card.orange { border-left-color: #f39c12; }
+        .kpi-card.blue { border-left-color: #2b579a; }
+        .kpi-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #222;
+            line-height: 1.2;
+        }
+        .kpi-detail {
+            font-size: 12px;
+            color: #999;
+            margin-top: 6px;
+        }
+        .kpi-change { font-weight: 600; }
+        .kpi-change.up { color: #2ecc71; }
+        .kpi-change.down { color: #e74c3c; }
+
+        /* ===== Chart Card ===== */
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .chart-title { font-size: 16px; font-weight: 700; color: #333; }
+        .chart-desc { font-size: 12px; color: #999; margin-top: 3px; }
+        .chart { width: 100%; height: 380px; }
+
+        /* ===== Table Card ===== */
+        .table-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .table-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 14px; }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .data-table thead th {
+            background: #f8f9fb;
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #e0e4ea;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        .data-table tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #444;
+        }
+        .data-table tbody tr:hover { background: #f8f9fb; }
+        .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+        /* ===== Upload Section ===== */
+        .upload-section {
+            text-align: center;
+            padding: 80px 30px;
+        }
+        .upload-icon { font-size: 64px; margin-bottom: 20px; }
+        .upload-text { font-size: 16px; color: #666; margin-bottom: 20px; }
+        .upload-btn {
+            display: inline-block;
+            padding: 12px 36px;
+            background: #2b579a;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s;
+            border: none;
+        }
+        .upload-btn:hover { background: #1a3a6b; transform: translateY(-2px); }
+        #fileInput { display: none; }
+
+        /* ===== Loading ===== */
+        .loading { text-align: center; padding: 60px; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2b579a;
+            border-radius: 50%;
+            width: 40px; height: 40px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 1200px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .filter-bar { padding: 12px 16px; }
+            .content { padding: 16px; }
+            .header { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div>
+            <div class="header-left">
+                <h1>MVM REF PSI Analysis Dashboard</h1>
+                <span class="header-tag">FY2026</span>
+                <span class="header-version">v2.0</span>
+            </div>
+            <div class="header-subtitle" id="headerSubtitle">MVM Channel (M.Video + Eldorado) · Fridges Category · Weekly Data</div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar" id="filterBar" style="display:none;">
+        <div class="filter-group">
+            <span class="filter-label">Channel</span>
+            <select class="filter-select" id="channelFilter">
+                <option value="all">MVM (All)</option>
+                <option value="mvideo">M.Video</option>
+                <option value="eldorado">Eldorado</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Brand</span>
+            <select class="filter-select" id="brandFilter">
+                <option value="all">All Brands</option>
+                <option value="midea">Midea</option>
+                <option value="mvm">MVM (Market)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Period</span>
+            <select class="filter-select" id="periodFilter">
+                <option value="all">All Weeks</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Metric</span>
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="metricQty" onclick="switchMetric('qty')">Qty</button>
+                <button class="toggle-btn" id="metricAmt" onclick="switchMetric('amount')">Amount</button>
+            </div>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Currency</span>
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="curRUB" onclick="switchCurrency('RUB')">₽ RUB</button>
+                <button class="toggle-btn" id="curK" onclick="switchCurrency('K')">K RUB</button>
+            </div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-red" onclick="resetFilters()">Reset Filters</button>
+            <button class="btn btn-green" onclick="exportData()">Export Data</button>
+            <button class="btn btn-blue" onclick="document.getElementById('fileInput').click()">Upload Excel</button>
+        </div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="handleFileUpload(event)">
+
+    <!-- Main Content -->
+    <div class="content">
+        <!-- Upload Section -->
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">📊</div>
+            <div class="upload-text">请上传包含 REF sheet 的 Excel 文件</div>
+            <label for="fileInput" class="upload-btn">📁 选择 Excel 文件</label>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading" style="display:none;">
+            <div class="spinner"></div>
+            <div style="color:#666;">正在处理数据...</div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" style="display:none;">
+            <!-- Data Status -->
+            <div class="data-status">
+                <div><span class="status-dot"></span><span id="statusText">Data Loaded</span></div>
+                <div id="filterInfo">-</div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid" id="kpiGrid"></div>
+
+            <!-- Chart 1: Sell-out Amount -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Weekly Sell-out: MVM Channel vs Midea Brand (Amount)</div>
+                        <div class="chart-desc">Bar Chart = MVM Channel Total; Line = Midea Brand · Unit: Million RUB</div>
+                    </div>
+                </div>
+                <div class="chart" id="amountChart"></div>
+            </div>
+
+            <!-- Chart 2: Sell-out Qty -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Weekly Sell-out: MVM Channel vs Midea Brand (Qty)</div>
+                        <div class="chart-desc">Bar Chart = MVM Channel Total; Line = Midea Brand · Unit: PCS</div>
+                    </div>
+                </div>
+                <div class="chart" id="qtyChart"></div>
+            </div>
+
+            <!-- Chart 3: Market Share -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Midea Market Share in MVM Channel</div>
+                        <div class="chart-desc">Midea share % across MVM, M.Video sub-channel and Eldorado sub-channel</div>
+                    </div>
+                </div>
+                <div class="chart" id="shareChart"></div>
+            </div>
+
+            <!-- Chart 4: ASP -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">ASP Trend: Midea vs MVM Market Average</div>
+                        <div class="chart-desc">Average Selling Price comparison · Unit: RUB</div>
+                    </div>
+                </div>
+                <div class="chart" id="aspChart"></div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-card">
+                <div class="table-title">Weekly Detail</div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table" id="detailTable">
+                        <thead>
+                            <tr>
+                                <th>Week</th>
+                                <th class="num">MVM Amount (M RUB)</th>
+                                <th class="num">Midea Amount (M RUB)</th>
+                                <th class="num">MVM Qty</th>
+                                <th class="num">Midea Qty</th>
+                                <th class="num">Midea Share %</th>
+                                <th class="num">ASP Midea (RUB)</th>
+                                <th class="num">ASP MVM (RUB)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== Global State =====
+        let processedData = [];
+        let charts = {};
+        let currentMetric = 'qty';
+        let currentCurrency = 'RUB';
+
+        // ===== File Upload =====
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const refSheetName = workbook.SheetNames.find(n => n.toUpperCase() === 'REF');
+                    if (!refSheetName) { alert('未找到 REF sheet'); return; }
+                    const ws = workbook.Sheets[refSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(ws, {header: 1, defval: ''});
+                    processREFData(jsonData);
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('filterBar').style.display = 'flex';
+                    document.getElementById('dashboard').style.display = 'block';
+                    renderDashboard();
+                } catch(err) {
+                    console.error(err);
+                    alert('处理文件出错: ' + err.message);
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('uploadSection').style.display = 'block';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===== Data Processing =====
+        function processREFData(data) {
+            // Row indices for key indicators
+            const R = {
+                mvideo_amt: 1, mvideo_ttl: 2, mvideo_share: 3,
+                eldorado_amt: 4, eldorado_ttl: 8, eldorado_share: 6,
+                mvideo_qty: 7,
+                eldorado_qty: 10,
+                asp_midea: 20, asp_mvm: 21
+            };
+
+            // Find week columns (row 0 has W1, W2, ...)
+            const weekCols = [];
+            for (let c = 4; c < data[0].length; c++) {
+                const v = data[0][c];
+                if (v && String(v).match(/^W\d+$/)) {
+                    weekCols.push({col: c, week: String(v)});
+                }
+            }
+
+            processedData = weekCols.map(w => {
+                const mvAmt = parseFloat(data[R.mvideo_amt][w.col]) || 0;
+                const mvQty = parseFloat(data[R.mvideo_qty][w.col]) || 0;
+                const elAmt = parseFloat(data[R.eldorado_amt][w.col]) || 0;
+                const elQty = parseFloat(data[R.eldorado_qty][w.col]) || 0;
+                const mvShare = parseFloat(data[R.mvideo_share][w.col]) || 0;
+                const elShare = parseFloat(data[R.eldorado_share][w.col]) || 0;
+
+                // MVM = M.Video + Eldorado (use TTL row if available, else sum)
+                const mvmAmt = parseFloat(data[R.mvideo_ttl][w.col]) || (mvAmt + elAmt);
+                const mvmQty = parseFloat(data[R.eldorado_ttl][w.col]) || (mvQty + elQty);
+
+                const aspMidea = parseFloat(data[R.asp_midea][w.col]) || 0;
+                const aspMvm = parseFloat(data[R.asp_mvm][w.col]) || 0;
+
+                // Midea values derived from share %
+                const mideaMvAmt = mvAmt * mvShare;
+                const mideaElAmt = elAmt * elShare;
+                const mideaTotalAmt = mideaMvAmt + mideaElAmt;
+                const mideaMvQty = mvQty * mvShare;
+                const mideaElQty = elQty * elShare;
+                const mideaTotalQty = mideaMvQty + mideaElQty;
+
+                // Overall Midea share in MVM channel
+                const mideaOverallShare = mvmAmt > 0 ? mideaTotalAmt / mvmAmt : 0;
+
+                return {
+                    week: w.week,
+                    // MVM channel
+                    mvm_amount: mvmAmt, mvm_qty: mvmQty,
+                    // Sub-channels
+                    mvideo_amount: mvAmt, mvideo_qty: mvQty,
+                    eldorado_amount: elAmt, eldorado_qty: elQty,
+                    // Midea brand
+                    midea_total_amount: mideaTotalAmt, midea_total_qty: mideaTotalQty,
+                    midea_mvideo_amount: mideaMvAmt, midea_mvideo_qty: mideaMvQty,
+                    midea_eldorado_amount: mideaElAmt, midea_eldorado_qty: mideaElQty,
+                    // Shares
+                    mvideo_share: mvShare, eldorado_share: elShare,
+                    midea_overall_share: mideaOverallShare,
+                    // ASP
+                    asp_midea: aspMidea, asp_mvm: aspMvm
+                };
+            });
+
+            // Update period filter
+            const periodSel = document.getElementById('periodFilter');
+            periodSel.innerHTML = '<option value="all">All Weeks</option>';
+            processedData.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.week;
+                opt.textContent = d.week;
+                periodSel.appendChild(opt);
+            });
+        }
+
+        // ===== Render Dashboard =====
+        function renderDashboard() {
+            renderKPIs();
+            renderAmountChart();
+            renderQtyChart();
+            renderShareChart();
+            renderASPChart();
+            renderTable();
+            updateStatus();
+        }
+
+        function renderKPIs() {
+            const latest = processedData[processedData.length - 1];
+            const prev = processedData.length > 1 ? processedData[processedData.length - 2] : latest;
+
+            // Sum totals
+            const totalMvmAmt = processedData.reduce((s, d) => s + d.mvm_amount, 0);
+            const totalMideaAmt = processedData.reduce((s, d) => s + d.midea_total_amount, 0);
+            const totalMvmQty = processedData.reduce((s, d) => s + d.mvm_qty, 0);
+            const totalMideaQty = processedData.reduce((s, d) => s + d.midea_total_qty, 0);
+            const avgShare = totalMvmAmt > 0 ? totalMideaAmt / totalMvmAmt : 0;
+            const avgAsp = latest.asp_midea;
+
+            const shareChange = prev.midea_overall_share > 0 ?
+                ((latest.midea_overall_share - prev.midea_overall_share) / prev.midea_overall_share * 100) : 0;
+            const aspChange = prev.asp_midea > 0 ?
+                ((latest.asp_midea - prev.asp_midea) / prev.asp_midea * 100) : 0;
+
+            document.getElementById('kpiGrid').innerHTML = `
+                <div class="kpi-card purple">
+                    <div class="kpi-title">MVM Channel Total (Latest Week)</div>
+                    <div class="kpi-value">${fmtM(latest.mvm_amount)}</div>
+                    <div class="kpi-detail">${fmtN(latest.mvm_qty)} units · ${latest.week}</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-title">Midea Sell-out Amount</div>
+                    <div class="kpi-value">${fmtM(latest.midea_total_amount)}</div>
+                    <div class="kpi-detail">Cumulative: ${fmtM(totalMideaAmt)}</div>
+                </div>
+                <div class="kpi-card blue">
+                    <div class="kpi-title">Midea Share in MVM</div>
+                    <div class="kpi-value">${(latest.midea_overall_share * 100).toFixed(2)}%</div>
+                    <div class="kpi-detail"><span class="kpi-change ${shareChange >= 0 ? 'up' : 'down'}">${shareChange >= 0 ? '↑' : '↓'} ${Math.abs(shareChange).toFixed(2)}% WoW</span></div>
+                </div>
+                <div class="kpi-card orange">
+                    <div class="kpi-title">Midea ASP / MVM ASP</div>
+                    <div class="kpi-value">${fmtN0(latest.asp_midea)} ₽</div>
+                    <div class="kpi-detail">MVM Avg: ${fmtN0(latest.asp_mvm)} ₽ · <span class="kpi-change ${aspChange >= 0 ? 'up' : 'down'}">${aspChange >= 0 ? '↑' : '↓'} ${Math.abs(aspChange).toFixed(1)}%</span></div>
+                </div>
+            `;
+        }
+
+        function renderAmountChart() {
+            const ch = getChart('amountChart');
+            const weeks = processedData.map(d => d.week);
+            ch.setOption({
+                tooltip: { trigger: 'axis', formatter: fmtAxisTip.bind(null, 'M ₽') },
+                legend: { data: ['MVM Channel', 'M.Video', 'Eldorado', 'Midea Brand'], top: 5 },
+                grid: { left: 60, right: 60, bottom: 40, top: 50 },
+                xAxis: { type: 'category', data: weeks },
+                yAxis: [
+                    { type: 'value', name: 'M RUB', axisLabel: { formatter: v => fmtMShort(v) } },
+                ],
+                series: [
+                    { name: 'MVM Channel', type: 'bar', data: processedData.map(d => d.mvm_amount / 1e6), itemStyle: { color: '#2b579a' }, barWidth: '30%' },
+                    { name: 'M.Video', type: 'bar', data: processedData.map(d => d.mvideo_amount / 1e6), itemStyle: { color: 'rgba(43,87,154,0.35)' }, barWidth: '30%' },
+                    { name: 'Eldorado', type: 'bar', data: processedData.map(d => d.eldorado_amount / 1e6), itemStyle: { color: 'rgba(155,89,182,0.35)' }, barWidth: '30%' },
+                    { name: 'Midea Brand', type: 'line', data: processedData.map(d => d.midea_total_amount / 1e6), smooth: true, itemStyle: { color: '#f39c12' }, lineStyle: { width: 3 }, symbol: 'circle', symbolSize: 6 }
+                ]
+            });
+        }
+
+        function renderQtyChart() {
+            const ch = getChart('qtyChart');
+            const weeks = processedData.map(d => d.week);
+            ch.setOption({
+                tooltip: { trigger: 'axis', formatter: fmtAxisTip.bind(null, 'PCS') },
+                legend: { data: ['MVM Channel', 'M.Video', 'Eldorado', 'Midea Brand'], top: 5 },
+                grid: { left: 60, right: 60, bottom: 40, top: 50 },
+                xAxis: { type: 'category', data: weeks },
+                yAxis: [{ type: 'value', name: 'PCS', axisLabel: { formatter: v => fmtN0(v) } }],
+                series: [
+                    { name: 'MVM Channel', type: 'bar', data: processedData.map(d => d.mvm_qty), itemStyle: { color: '#2b579a' }, barWidth: '30%' },
+                    { name: 'M.Video', type: 'bar', data: processedData.map(d => d.mvideo_qty), itemStyle: { color: 'rgba(43,87,154,0.35)' }, barWidth: '30%' },
+                    { name: 'Eldorado', type: 'bar', data: processedData.map(d => d.eldorado_qty), itemStyle: { color: 'rgba(155,89,182,0.35)' }, barWidth: '30%' },
+                    { name: 'Midea Brand', type: 'line', data: processedData.map(d => d.midea_total_qty), smooth: true, itemStyle: { color: '#f39c12' }, lineStyle: { width: 3 }, symbol: 'circle', symbolSize: 6 }
+                ]
+            });
+        }
+
+        function renderShareChart() {
+            const ch = getChart('shareChart');
+            const weeks = processedData.map(d => d.week);
+            ch.setOption({
+                tooltip: { trigger: 'axis', formatter: function(params) {
+                    let r = params[0].name + '<br/>';
+                    params.forEach(p => r += p.marker + p.seriesName + ': ' + p.value.toFixed(2) + '%<br/>');
+                    return r;
+                }},
+                legend: { data: ['Midea in MVM', 'Midea in M.Video', 'Midea in Eldorado'], top: 5 },
+                grid: { left: 60, right: 30, bottom: 40, top: 50 },
+                xAxis: { type: 'category', data: weeks },
+                yAxis: { type: 'value', name: '%', axisLabel: { formatter: '{value}%' } },
+                series: [
+                    { name: 'Midea in MVM', type: 'line', data: processedData.map(d => d.midea_overall_share * 100), smooth: true, itemStyle: { color: '#f39c12' }, lineStyle: { width: 3 }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(243,156,18,0.2)'},{offset:1,color:'rgba(243,156,18,0.02)'}]) } },
+                    { name: 'Midea in M.Video', type: 'line', data: processedData.map(d => d.mvideo_share * 100), smooth: true, itemStyle: { color: '#2b579a' } },
+                    { name: 'Midea in Eldorado', type: 'line', data: processedData.map(d => d.eldorado_share * 100), smooth: true, itemStyle: { color: '#9b59b6' } }
+                ]
+            });
+        }
+
+        function renderASPChart() {
+            const ch = getChart('aspChart');
+            const weeks = processedData.map(d => d.week);
+            ch.setOption({
+                tooltip: { trigger: 'axis', formatter: function(params) {
+                    let r = params[0].name + '<br/>';
+                    params.forEach(p => r += p.marker + p.seriesName + ': ' + fmtN0(p.value) + ' ₽<br/>');
+                    return r;
+                }},
+                legend: { data: ['ASP Midea', 'ASP MVM'], top: 5 },
+                grid: { left: 70, right: 30, bottom: 40, top: 50 },
+                xAxis: { type: 'category', data: weeks },
+                yAxis: { type: 'value', name: 'RUB', axisLabel: { formatter: v => fmtN0(v) } },
+                series: [
+                    { name: 'ASP Midea', type: 'line', data: processedData.map(d => d.asp_midea), smooth: true, itemStyle: { color: '#f39c12' }, lineStyle: { width: 3 }, symbol: 'circle', symbolSize: 5 },
+                    { name: 'ASP MVM', type: 'line', data: processedData.map(d => d.asp_mvm), smooth: true, itemStyle: { color: '#2b579a' }, lineStyle: { width: 2, type: 'dashed' }, symbol: 'circle', symbolSize: 4 }
+                ]
+            });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            // Show last 20 weeks
+            const rows = processedData.slice(-20).reverse();
+            tbody.innerHTML = rows.map(d => `
+                <tr>
+                    <td>${d.week}</td>
+                    <td class="num">${fmtM(d.mvm_amount)}</td>
+                    <td class="num">${fmtM(d.midea_total_amount)}</td>
+                    <td class="num">${fmtN0(d.mvm_qty)}</td>
+                    <td class="num">${fmtN0(d.midea_total_qty)}</td>
+                    <td class="num">${(d.midea_overall_share * 100).toFixed(2)}%</td>
+                    <td class="num">${fmtN0(d.asp_midea)}</td>
+                    <td class="num">${fmtN0(d.asp_mvm)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStatus() {
+            document.getElementById('statusText').textContent =
+                `Data Loaded · ${processedData.length} weeks · ${processedData[0].week} - ${processedData[processedData.length-1].week}`;
+            document.getElementById('filterInfo').textContent =
+                `MVM Channel = M.Video + Eldorado · Showing all records`;
+        }
+
+        // ===== Helpers =====
+        function getChart(id) {
+            if (!charts[id]) {
+                charts[id] = echarts.init(document.getElementById(id));
+            }
+            return charts[id];
+        }
+
+        function fmtM(v) {
+            if (Math.abs(v) >= 1e9) return (v / 1e9).toFixed(2) + 'B ₽';
+            if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(2) + 'M ₽';
+            if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + 'K ₽';
+            return fmtN0(v) + ' ₽';
+        }
+        function fmtMShort(v) {
+            if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + 'B';
+            return v.toFixed(1) + 'M';
+        }
+        function fmtN(v) {
+            return Number(v).toLocaleString('en-US', {maximumFractionDigits: 0});
+        }
+        function fmtN0(v) {
+            return Number(v || 0).toLocaleString('en-US', {maximumFractionDigits: 0});
+        }
+        function fmtAxisTip(unit, params) {
+            let r = params[0].name + '<br/>';
+            params.forEach(p => {
+                let val = unit === 'M ₽' ? p.value.toFixed(2) + ' M ₽' : fmtN0(p.value) + ' ' + unit;
+                r += p.marker + p.seriesName + ': ' + val + '<br/>';
+            });
+            return r;
+        }
+
+        // ===== Controls =====
+        function switchMetric(m) {
+            currentMetric = m;
+            document.getElementById('metricQty').classList.toggle('active', m === 'qty');
+            document.getElementById('metricAmt').classList.toggle('active', m === 'amount');
+        }
+        function switchCurrency(c) {
+            currentCurrency = c;
+            document.getElementById('curRUB').classList.toggle('active', c === 'RUB');
+            document.getElementById('curK').classList.toggle('active', c === 'K');
+        }
+        function resetFilters() {
+            document.getElementById('channelFilter').value = 'all';
+            document.getElementById('brandFilter').value = 'all';
+            document.getElementById('periodFilter').value = 'all';
+            renderDashboard();
+        }
+        function exportData() {
+            if (!processedData.length) return;
+            const headers = ['Week','MVM Amount','MVM Qty','M.Video Amount','M.Video Qty','Eldorado Amount','Eldorado Qty','Midea Total Amount','Midea Total Qty','Midea Share %','ASP Midea','ASP MVM'];
+            const rows = processedData.map(d => [d.week, d.mvm_amount, d.mvm_qty, d.mvideo_amount, d.mvideo_qty, d.eldorado_amount, d.eldorado_qty, d.midea_total_amount, d.midea_total_qty, (d.midea_overall_share*100).toFixed(2), d.asp_midea, d.asp_mvm]);
+            const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'REF_Dashboard_Export.csv';
+            a.click();
+        }
+
+        // Resize
+        window.addEventListener('resize', () => {
+            Object.values(charts).forEach(c => c && c.resize());
+        });
+    </script>
+</body>
+</html>

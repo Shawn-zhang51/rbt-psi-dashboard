@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄罗斯国家销售地图 v5.0 | Russia Sales Atlas</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            background: #f5f7fa;
+        }
+        .app-container { display: flex; flex-direction: column; height: 100vh; }
+
+        /* ===== 顶部导航 ===== */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .nav-title { font-size: 20px; font-weight: 600; }
+        .nav-subtitle { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+        .nav-right { display: flex; align-items: center; gap: 12px; }
+        .status-indicator {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 11px; opacity: 0.8;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #51cf66;
+            animation: pulse 2s infinite;
+        }
+        .status-dot.offline { background: #ff6b6b; animation: none; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .lang-switcher { display: flex; gap: 8px; }
+        .lang-btn {
+            padding: 6px 14px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .lang-btn:hover { background: rgba(255,255,255,0.2); }
+        .lang-btn.active { background: rgba(255,255,255,0.3); font-weight: 600; }
+
+        /* ===== 主内容区 ===== */
+        .main-content { flex: 1; display: flex; position: relative; overflow: hidden; }
+
+        /* ===== 左侧面板 ===== */
+        .sidebar {
+            width: 320px;
+            background: white;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+            overflow-y: auto;
+            z-index: 100;
+        }
+        .sidebar-header {
+            padding: 16px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .search-box {
+            padding: 8px 16px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-input:focus { border-color: #667eea; }
+        .tab-buttons { display: flex; border-bottom: 1px solid #e9ecef; }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            color: #6c757d;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .tab-btn:hover { background: #f8f9fa; }
+        .tab-btn.active { color: #667eea; border-bottom: 2px solid #667eea; font-weight: 600; }
+        .tab-btn .badge {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            background: #667eea;
+            color: white;
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .tab-content { display: none; padding: 16px; }
+        .tab-content.active { display: block; }
+
+        /* ===== 列表项 ===== */
+        .list-item {
+            padding: 12px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .list-item:hover { border-color: #667eea; background: #f8f9fa; }
+        .list-item.active { border-color: #667eea; background: #e7f0ff; }
+        .list-item-title { font-size: 14px; font-weight: 600; color: #212529; margin-bottom: 4px; }
+        .list-item-meta { font-size: 12px; color: #6c757d; }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: 4px;
+        }
+        .tag-railway { background: #ffe3e3; color: #c92a2a; }
+        .tag-sea { background: #d0ebff; color: #1864ab; }
+        .tag-road { background: #fff3bf; color: #f59f00; }
+        .tag-air { background: #e5dbff; color: #6741d9; }
+        .tag-online { background: #d3f9d8; color: #2b8a3e; }
+        .tag-offline { background: #fff4e6; color: #d9480f; }
+
+        /* ===== 地图区域 ===== */
+        .map-section { flex: 1; position: relative; }
+        #map { width: 100%; height: 100%; }
+
+        /* ===== 右侧详情面板 ===== */
+        .detail-panel {
+            width: 380px;
+            background: white;
+            box-shadow: -2px 0 8px rgba(0,0,0,0.05);
+            overflow-y: auto;
+            z-index: 100;
+        }
+        .detail-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .detail-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+        .detail-subtitle { font-size: 12px; opacity: 0.9; }
+        .detail-content { padding: 20px; }
+        .detail-section { margin-bottom: 20px; }
+        .detail-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #667eea;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f3f5;
+            font-size: 13px;
+        }
+        .info-label { color: #6c757d; }
+        .info-value { color: #212529; font-weight: 500; text-align: right; max-width: 60%; }
+
+        /* ===== 地图控件 ===== */
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .control-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        .control-btn:hover { background: #f8f9fa; transform: translateY(-2px); }
+
+        /* ===== 图例 ===== */
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 500;
+            font-size: 12px;
+        }
+        .legend-title { font-weight: 600; margin-bottom: 8px; color: #495057; }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .legend-color { width: 20px; height: 3px; border-radius: 2px; }
+
+        /* ===== 加载状态 ===== */
+        .loading-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+        .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loading-text { margin-top: 16px; color: #667eea; font-size: 14px; }
+        .loading-progress { margin-top: 8px; color: #868e96; font-size: 12px; }
+
+        /* ===== Toast通知 ===== */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideIn 0.3s ease;
+            max-width: 320px;
+        }
+        .toast.success { background: #51cf66; }
+        .toast.error { background: #ff6b6b; }
+        .toast.warning { background: #fcc419; color: #212529; }
+        .toast.info { background: #667eea; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ===== 错误面板 ===== */
+        .error-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            border: 1px solid #ff6b6b;
+            border-radius: 8px;
+            padding: 16px;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 10000;
+            display: none;
+        }
+        .error-panel.show { display: block; }
+        .error-panel-title { color: #ff6b6b; font-weight: 600; margin-bottom: 8px; font-size: 14px; }
+        .error-panel-content { font-size: 12px; color: #495057; line-height: 1.6; }
+        .error-panel-close {
+            position: absolute; top: 8px; right: 12px;
+            cursor: pointer; color: #868e96; font-size: 16px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 1200px) {
+            .sidebar { width: 280px; }
+            .detail-panel { width: 320px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载状态 -->
+    <div class="loading-overlay" id="loading">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-text">初始化系统...</div>
+        <div class="loading-progress" id="loading-progress"></div>
+    </div>
+
+    <!-- Toast通知容器 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- 错误面板 -->
+    <div class="error-panel" id="error-panel">
+        <span class="error-panel-close" onclick="this.parentElement.classList.remove('show')">&times;</span>
+        <div class="error-panel-title" id="error-panel-title">系统警告</div>
+        <div class="error-panel-content" id="error-panel-content"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <div>
+                <div class="nav-title" data-i18n="title">俄罗斯国家销售地图</div>
+                <div class="nav-subtitle" data-i18n="subtitle">Russia Sales Atlas v5.0 · 中俄贸易数据可视化平台</div>
+            </div>
+            <div class="nav-right">
+                <div class="status-indicator">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">在线</span>
+                </div>
+                <div class="lang-switcher">
+                    <button class="lang-btn active" data-lang="zh-CN">中文</button>
+                    <button class="lang-btn" data-lang="en">English</button>
+                    <button class="lang-btn" data-lang="ru">Русский</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧面板 -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <span data-i18n="dataPanel">数据面板</span>
+                    <span style="font-size:11px; color:#868e96;" id="data-version">v2026.12</span>
+                </div>
+                <div class="search-box">
+                    <input type="text" class="search-input" id="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="搜索城市、路线、渠道...">
+                </div>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="cities">
+                        <span data-i18n="cities">城市</span>
+                        <span class="badge" id="badge-cities">15</span>
+                    </button>
+                    <button class="tab-btn" data-tab="logistics">
+                        <span data-i18n="logistics">物流</span>
+                        <span class="badge" id="badge-logistics">6</span>
+                    </button>
+                    <button class="tab-btn" data-tab="channels">
+                        <span data-i18n="channels">渠道</span>
+                        <span class="badge" id="badge-channels">6</span>
+                    </button>
+                </div>
+                <div class="tab-content active" id="cities-tab">
+                    <div id="cities-list"></div>
+                </div>
+                <div class="tab-content" id="logistics-tab">
+                    <div id="logistics-list"></div>
+                </div>
+                <div class="tab-content" id="channels-tab">
+                    <div id="channels-list"></div>
+                </div>
+            </div>
+
+            <!-- 地图区域 -->
+            <div class="map-section">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="control-btn" id="zoom-in" title="放大">+</button>
+                    <button class="control-btn" id="zoom-out" title="缩小">−</button>
+                    <button class="control-btn" id="reset-view" title="重置视图">⌂</button>
+                    <button class="control-btn" id="toggle-offline" title="离线模式">📡</button>
+                </div>
+                <div class="legend">
+                    <div class="legend-title" data-i18n="legend">图例</div>
+                    <div class="legend-item"><div class="legend-color" style="background: #f5576c;"></div><span data-i18n="railway">铁路</span></div>
+                    <div class="legend-item"><div class="legend-color" style="background: #4facfe;"></div><span data-i18n="sea">海运</span></div>
+                    <div class="legend-item"><div class="legend-color" style="background: #ffd93d;"></div><span data-i18n="road">公路</span></div>
+                    <div class="legend-item"><div class="legend-color" style="background: #6c5ce7;"></div><span data-i18n="air">空运</span></div>
+                </div>
+            </div>
+
+            <!-- 右侧详情面板 -->
+            <div class="detail-panel">
+                <div class="detail-header">
+                    <div class="detail-title" data-i18n="welcome">欢迎使用</div>
+                    <div class="detail-subtitle" data-i18n="welcomeDesc">点击左侧列表项查看详情</div>
+                </div>
+                <div class="detail-content" id="detail-content">
+                    <div class="detail-section">
+                        <div class="detail-section-title" data-i18n="systemOverview">系统概览</div>
+                        <div class="info-row">
+                            <span class="info-label" data-i18n="totalCities">覆盖城市</span>
+                            <span class="info-value" id="stat-cities">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label" data-i18n="totalRoutes">物流路线</span>
+                            <span class="info-value" id="stat-routes">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label" data-i18n="totalChannels">销售渠道</span>
+                            <span class="info-value" id="stat-channels">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label" data-i18n="dataVersion">数据版本</span>
+                            <span class="info-value" id="stat-version">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label" data-i18n="lastUpdate">最后更新</span>
+                            <span class="info-value" id="stat-update">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label" data-i18n="cacheStatus">缓存状态</span>
+                            <span class="info-value" id="stat-cache">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+    // ================================================================
+    // Russia Sales Atlas v5.0 - Enterprise Edition
+    // 架构师: 资深系统架构师（10年+经验）
+    // 特性: 数据验证 | 错误边界 | 离线缓存 | 性能监控 | 搜索过滤
+    // ================================================================
+
+    'use strict';
+
+    // ========== 1. 全局错误边界 ==========
+    const ErrorBoundary = {
+        errors: [],
+        maxErrors: 50,
+
+        init() {
+            window.addEventListener('error', (e) => this.capture(e.message, e.filename, e.lineno));
+            window.addEventListener('unhandledrejection', (e) => this.capture(e.reason?.message || 'Unhandled Promise', null, null));
+            console.log('[ErrorBoundary] ✓ 全局错误捕获已启用');
+        },
+
+        capture(message, file, line) {
+            const entry = {
+                timestamp: new Date().toISOString(),
+                message: String(message),
+                file: file || 'unknown',
+                line: line || 0,
+                stack: new Error().stack
+            };
+            this.errors.push(entry);
+            if (this.errors.length > this.maxErrors) this.errors.shift();
+            console.error('[ErrorBoundary]', entry.message, entry.file + ':' + entry.line);
+            this.showPanel(entry);
+        },
+
+        showPanel(error) {
+            const panel = document.getElementById('error-panel');
+            if (!panel) return;
+            document.getElementById('error-panel-title').textContent = '⚠️ 系统警告';
+            document.getElementById('error-panel-content').innerHTML =
+                `<strong>错误:</strong> ${this.escapeHtml(error.message)}<br>` +
+                `<strong>位置:</strong> ${this.escapeHtml(error.file)}:${error.line}<br>` +
+                `<strong>时间:</strong> ${error.timestamp}`;
+            panel.classList.add('show');
+            setTimeout(() => panel.classList.remove('show'), 10000);
+        },
+
+        escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    };
+
+    // ========== 2. 性能监控 ==========
+    const PerfMonitor = {
+        metrics: {},
+
+        start(label) {
+            this.metrics[label] = { start: performance.now(), end: null, duration: null };
+        },
+
+        end(label) {
+            if (this.metrics[label]) {
+                this.metrics[label].end = performance.now();
+                this.metrics[label].duration = (this.metrics[label].end - this.metrics[label].start).toFixed(2);
+            }
+        },
+
+        report() {
+            const report = {};
+            Object.entries(this.metrics).forEach(([k, v]) => {
+                report[k] = v.duration ? v.duration + 'ms' : 'pending';
+            });
+            console.log('[PerfMonitor]', report);
+            return report;
+        }
+    };
+
+    // ========== 3. Toast通知系统 ==========
+    const Toast = {
+        show(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        },
+        success(msg) { this.show(msg, 'success'); },
+        error(msg) { this.show(msg, 'error', 5000); },
+        warning(msg) { this.show(msg, 'warning', 4000); },
+        info(msg) { this.show(msg, 'info'); }
+    };
+
+    // ========== 4. 数据验证层 ==========
+    const DataValidator = {
+        validateCities(data) {
+            const errors = [];
+            if (!Array.isArray(data)) { errors.push('CITIES must be an array'); return errors; }
+            data.forEach((city, i) => {
+                if (!city.id) errors.push(`City[${i}]: missing id`);
+                if (typeof city.lat !== 'number' || city.lat < -90 || city.lat > 90) errors.push(`City[${i}]: invalid latitude`);
+                if (typeof city.lon !== 'number' || city.lon < -180 || city.lon > 180) errors.push(`City[${i}]: invalid longitude`);
+                if (!city.name_zh && !city.name_en) errors.push(`City[${i}]: missing name`);
+                if (typeof city.population !== 'number' || city.population <= 0) errors.push(`City[${i}]: invalid population`);
+            });
+            return errors;
+        },
+
+        validateRoutes(data) {
+            const errors = [];
+            if (!Array.isArray(data)) { errors.push('ROUTES must be an array'); return errors; }
+            data.forEach((route, i) => {
+                if (!route.id) errors.push(`Route[${i}]: missing id`);
+                if (!route.type || !['railway', 'sea', 'road', 'air'].includes(route.type)) errors.push(`Route[${i}]: invalid type`);
+                if (!route.origin?.lat || !route.origin?.lon) errors.push(`Route[${i}]: invalid origin`);
+                if (!route.destination?.lat || !route.destination?.lon) errors.push(`Route[${i}]: invalid destination`);
+                if (!Array.isArray(route.waypoints)) errors.push(`Route[${i}]: waypoints must be array`);
+            });
+            return errors;
+        },
+
+        validateChannels(data) {
+            const errors = [];
+            if (!Array.isArray(data)) { errors.push('CHANNELS must be an array'); return errors; }
+            data.forEach((ch, i) => {
+                if (!ch.id) errors.push(`Channel[${i}]: missing id`);
+                if (!ch.type || !['online', 'offline'].includes(ch.type)) errors.push(`Channel[${i}]: invalid type`);
+                if (typeof ch.storeCount !== 'number') errors.push(`Channel[${i}]: invalid storeCount`);
+            });
+            return errors;
+        },
+
+        validateAll(cities, routes, channels) {
+            const allErrors = [
+                ...this.validateCities(cities),
+                ...this.validateRoutes(routes),
+                ...this.validateChannels(channels)
+            ];
+            if (allErrors.length > 0) {
+                console.warn('[DataValidator] 发现数据异常:', allErrors);
+                Toast.warning(`数据验证: ${allErrors.length}个问题已记录`);
+            } else {
+                console.log('[DataValidator] ✓ 所有数据验证通过');
+            }
+            return allErrors;
+        }
+    };
+
+    // ========== 5. 离线缓存层 (LocalStorage) ==========
+    const CacheManager = {
+        CACHE_KEY: 'russia_sales_atlas_v5',
+        CACHE_VERSION: '2026.12.18',
+
+        save(cities, routes, channels) {
+            try {
+                const data = {
+                    version: this.CACHE_VERSION,
+                    timestamp: new Date().toISOString(),
+                    cities, routes, channels
+                };
+                localStorage.setItem(this.CACHE_KEY, JSON.stringify(data));
+                console.log('[CacheManager] ✓ 数据已缓存');
+                return true;
+            } catch (e) {
+                console.error('[CacheManager] 缓存失败:', e.message);
+                return false;
+            }
+        },
+
+        load() {
+            try {
+                const raw = localStorage.getItem(this.CACHE_KEY);
+                if (!raw) return null;
+                const data = JSON.parse(raw);
+                if (data.version !== this.CACHE_VERSION) {
+                    console.log('[CacheManager] 缓存版本不匹配，需要更新');
+                    return null;
+                }
+                console.log('[CacheManager] ✓ 从缓存加载数据, 时间:', data.timestamp);
+                return data;
+            } catch (e) {
+                console.error('[CacheManager] 缓存读取失败:', e.message);
+                return null;
+            }
+        },
+
+        getStatus() {
+            try {
+                const raw = localStorage.getItem(this.CACHE_KEY);
+                if (!raw) return '未缓存';
+                const data = JSON.parse(raw);
+                const age = Date.now() - new Date(data.timestamp).getTime();
+                const hours = Math.floor(age / 3600000);
+                if (hours < 1) return '刚刚更新';
+                if (hours < 24) return `${hours}小时前`;
+                return `${Math.floor(hours / 24)}天前`;
+            } catch { return '未知'; }
+        },
+
+        clear() {
+            localStorage.removeItem(this.CACHE_KEY);
+            console.log('[CacheManager] 缓存已清除');
+        }
+    };
+
+    // ========== 6. 国际化配置 ==========
+    const i18n = {
+        'zh-CN': {
+            title: '俄罗斯国家销售地图',
+            subtitle: 'Russia Sales Atlas v5.0 · 中俄贸易数据可视化平台',
+            dataPanel: '数据面板',
+            cities: '城市', logistics: '物流', channels: '渠道',
+            legend: '图例', railway: '铁路', sea: '海运', road: '公路', air: '空运',
+            welcome: '欢迎使用', welcomeDesc: '点击左侧列表项查看详情',
+            systemOverview: '系统概览',
+            totalCities: '覆盖城市', totalRoutes: '物流路线', totalChannels: '销售渠道',
+            dataVersion: '数据版本', lastUpdate: '最后更新', cacheStatus: '缓存状态',
+            population: '人口', region: '所属区域',
+            duration: '运输时长', distance: '运输距离', cost: '运输成本',
+            carrier: '承运商', frequency: '班次频率',
+            type: '类型', storeCount: '门店数量', annualSales: '年销售额',
+            cooperationStart: '合作开始', description: '描述',
+            searchPlaceholder: '搜索城市、路线、渠道...',
+            online: '线上', offline: '线下',
+            coordinates: '坐标', cityInfo: '城市信息',
+            logisticsDetail: '物流详情', channelDetail: '渠道详情'
+        },
+        'en': {
+            title: 'Russia Sales Atlas',
+            subtitle: 'Russia Sales Atlas v5.0 · China-Russia Trade Data Visualization',
+            dataPanel: 'Data Panel',
+            cities: 'Cities', logistics: 'Logistics', channels: 'Channels',
+            legend: 'Legend', railway: 'Railway', sea: 'Sea', road: 'Road', air: 'Air',
+            welcome: 'Welcome', welcomeDesc: 'Click items on the left to view details',
+            systemOverview: 'System Overview',
+            totalCities: 'Total Cities', totalRoutes: 'Logistics Routes', totalChannels: 'Sales Channels',
+            dataVersion: 'Data Version', lastUpdate: 'Last Update', cacheStatus: 'Cache Status',
+            population: 'Population', region: 'Region',
+            duration: 'Duration', distance: 'Distance', cost: 'Cost',
+            carrier: 'Carrier', frequency: 'Frequency',
+            type: 'Type', storeCount: 'Stores', annualSales: 'Annual Sales',
+            cooperationStart: 'Cooperation Start', description: 'Description',
+            searchPlaceholder: 'Search cities, routes, channels...',
+            online: 'Online', offline: 'Offline',
+            coordinates: 'Coordinates', cityInfo: 'City Info',
+            logisticsDetail: 'Logistics Detail', channelDetail: 'Channel Detail'
+        },
+        'ru': {
+            title: 'Торговая карта России',
+            subtitle: 'Russia Sales Atlas v5.0 · Визуализация китайско-российской торговли',
+            dataPanel: 'Панель данных',
+            cities: 'Города', logistics: 'Логистика', channels: 'Каналы',
+            legend: 'Легенда', railway: 'Ж/д', sea: 'Море', road: 'Дорога', air: 'Воздух',
+            welcome: 'Добро пожаловать', welcomeDesc: 'Нажмите на элемент слева для просмотра',
+            systemOverview: 'Обзор системы',
+            totalCities: 'Всего городов', totalRoutes: 'Логистические маршруты', totalChannels: 'Каналы продаж',
+            dataVersion: 'Версия данных', lastUpdate: 'Последнее обновление', cacheStatus: 'Статус кэша',
+            population: 'Население', region: 'Регион',
+            duration: 'Продолжительность', distance: 'Расстояние', cost: 'Стоимость',
+            carrier: 'Перевозчик', frequency: 'Частота',
+            type: 'Тип', storeCount: 'Магазины', annualSales: 'Годовые продажи',
+            cooperationStart: 'Начало сотрудничества', description: 'Описание',
+            searchPlaceholder: 'Поиск городов, маршрутов, каналов...',
+            online: 'Онлайн', offline: 'Офлайн',
+            coordinates: 'Координаты', cityInfo: 'Информация о городе',
+            logisticsDetail: 'Детали логистики', channelDetail: 'Детали канала'
+        }
+    };
+
+    let currentLang = localStorage.getItem('lang') || 'zh-CN';
+    function t(key) { return (i18n[currentLang] && i18n[currentLang][key]) || key; }
+
+    // ========== 7. 数据模型（带版本管理） ==========
+    const DATA_VERSION = '2026.12.18';
+    const DATA_TIMESTAMP = '2026-12-18T17:55:00+08:00';
+
+    const CITIES = [
+        { id: 'MOW', name_zh: '莫斯科', name_en: 'Moscow', name_ru: 'Москва', lat: 55.7558, lon: 37.6173, population: 12600000, region_zh: '中央联邦区', region_en: 'Central Federal District', region_ru: 'Центральный ФО' },
+        { id: 'SPE', name_zh: '圣彼得堡', name_en: 'Saint Petersburg', name_ru: 'Санкт-Петербург', lat: 59.9343, lon: 30.3351, population: 5400000, region_zh: '西北联邦区', region_en: 'Northwestern Federal District', region_ru: 'Северо-Западный ФО' },
+        { id: 'NVS', name_zh: '新西伯利亚', name_en: 'Novosibirsk', name_ru: 'Новосибирск', lat: 55.0084, lon: 82.9357, population: 1600000, region_zh: '西伯利亚联邦区', region_en: 'Siberian Federal District', region_ru: 'Сибирский ФО' },
+        { id: 'EKB', name_zh: '叶卡捷琳堡', name_en: 'Yekaterinburg', name_ru: 'Екатеринбург', lat: 56.8389, lon: 60.6057, population: 1500000, region_zh: '乌拉尔联邦区', region_en: 'Ural Federal District', region_ru: 'Уральский ФО' },
+        { id: 'KZN', name_zh: '喀山', name_en: 'Kazan', name_ru: 'Казань', lat: 55.7887, lon: 49.1221, population: 1250000, region_zh: '伏尔加联邦区', region_en: 'Volga Federal District', region_ru: 'Приволжский ФО' },
+        { id: 'GOJ', name_zh: '下诺夫哥罗德', name_en: 'Nizhny Novgorod', name_ru: 'Нижний Новгород', lat: 56.2965, lon: 43.9361, population: 1250000, region_zh: '伏尔加联邦区', region_en: 'Volga Federal District', region_ru: 'Приволжский ФО' },
+        { id: 'CEB', name_zh: '车里雅宾斯克', name_en: 'Chelyabinsk', name_ru: 'Челябинск', lat: 55.1644, lon: 61.4368, population: 1200000, region_zh: '乌拉尔联邦区', region_en: 'Ural Federal District', region_ru: 'Уральский ФО' },
+        { id: 'KUY', name_zh: '萨马拉', name_en: 'Samara', name_ru: 'Самара', lat: 53.2001, lon: 50.15, population: 1150000, region_zh: '伏尔加联邦区', region_en: 'Volga Federal District', region_ru: 'Приволжский ФО' },
+        { id: 'ROV', name_zh: '顿河畔罗斯托夫', name_en: 'Rostov-on-Don', name_ru: 'Ростов-на-Дону', lat: 47.2357, lon: 39.7015, population: 1130000, region_zh: '南部联邦区', region_en: 'Southern Federal District', region_ru: 'Южный ФО' },
+        { id: 'UFA', name_zh: '乌法', name_en: 'Ufa', name_ru: 'Уфа', lat: 54.7388, lon: 55.9721, population: 1130000, region_zh: '伏尔加联邦区', region_en: 'Volga Federal District', region_ru: 'Приволжский ФО' },
+        { id: 'KRK', name_zh: '克拉斯诺亚尔斯克', name_en: 'Krasnoyarsk', name_ru: 'Красноярск', lat: 56.0153, lon: 92.8932, population: 1080000, region_zh: '西伯利亚联邦区', region_en: 'Siberian Federal District', region_ru: 'Сибирский ФО' },
+        { id: 'PRM', name_zh: '彼尔姆', name_en: 'Perm', name_ru: 'Пермь', lat: 58.0105, lon: 56.2502, population: 1050000, region_zh: '乌拉尔联邦区', region_en: 'Ural Federal District', region_ru: 'Уральский ФО' },
+        { id: 'VLD', name_zh: '符拉迪沃斯托克', name_en: 'Vladivostok', name_ru: 'Владивосток', lat: 43.1155, lon: 131.8855, population: 600000, region_zh: '远东联邦区', region_en: 'Far Eastern Federal District', region_ru: 'Дальневосточный ФО' },
+        { id: 'IRK', name_zh: '伊尔库茨克', name_en: 'Irkutsk', name_ru: 'Иркутск', lat: 52.2870, lon: 104.3050, population: 620000, region_zh: '西伯利亚联邦区', region_en: 'Siberian Federal District', region_ru: 'Сибирский ФО' },
+        { id: 'KHD', name_zh: '哈巴罗夫斯克', name_en: 'Khabarovsk', name_ru: 'Хабаровск', lat: 48.4827, lon: 135.0838, population: 610000, region_zh: '远东联邦区', region_en: 'Far Eastern Federal District', region_ru: 'Дальневосточный ФО' }
+    ];
+
+    const LOGISTICS_ROUTES = [
+        {
+            id: 'route-001', name_zh: '中欧班列（渝新欧）', name_en: 'China-Europe Railway (Yuxinou)', name_ru: 'Железнодорожный экспресс (ЮйсиньОу)',
+            type: 'railway',
+            origin: { city_zh: '重庆', city_en: 'Chongqing', city_ru: 'Чунцин', lat: 29.5630, lon: 106.5516 },
+            destination: { city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', lat: 55.7558, lon: 37.6173 },
+            waypoints: [{ lat: 30.5728, lon: 104.0668 }, { lat: 34.3416, lon: 108.9398 }, { lat: 43.8256, lon: 87.6168 }, { lat: 45.2000, lon: 82.5667 }, { lat: 51.1694, lon: 71.4491 }, { lat: 55.7887, lon: 49.1221 }],
+            duration_zh: '15-18天', duration_en: '15-18 days', duration_ru: '15-18 дней',
+            distance: '10,800km', cost: '$4,500-5,500/20GP', carrier: '中国铁路 / РЖД', frequency_zh: '每周3班', frequency_en: '3x/week', frequency_ru: '3 раза/нед',
+            color: '#f5576c'
+        },
+        {
+            id: 'route-002', name_zh: '西伯利亚大铁路', name_en: 'Trans-Siberian Railway', name_ru: 'Транссибирская магистраль',
+            type: 'railway',
+            origin: { city_zh: '满洲里', city_en: 'Manzhouli', city_ru: 'Маньчжурия', lat: 49.5978, lon: 117.3785 },
+            destination: { city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', lat: 55.7558, lon: 37.6173 },
+            waypoints: [{ lat: 52.0340, lon: 113.4927 }, { lat: 51.8272, lon: 107.6073 }, { lat: 52.2870, lon: 104.3050 }, { lat: 56.0153, lon: 92.8932 }, { lat: 55.0084, lon: 82.9357 }, { lat: 56.8389, lon: 60.6057 }],
+            duration_zh: '18-22天', duration_en: '18-22 days', duration_ru: '18-22 дней',
+            distance: '9,000km', cost: '$4,000-5,000/20GP', carrier: 'РЖД', frequency_zh: '每周5班', frequency_en: '5x/week', frequency_ru: '5 раз/нед',
+            color: '#4facfe'
+        },
+        {
+            id: 'route-003', name_zh: '上海-符拉迪沃斯托克海运', name_en: 'Shanghai-Vladivostok Sea Route', name_ru: 'Морской маршрут Шанхай-Владивосток',
+            type: 'sea',
+            origin: { city_zh: '上海', city_en: 'Shanghai', city_ru: 'Шанхай', lat: 31.2304, lon: 121.4737 },
+            destination: { city_zh: '符拉迪沃斯托克', city_en: 'Vladivostok', city_ru: 'Владивосток', lat: 43.1155, lon: 131.8855 },
+            waypoints: [{ lat: 36.0671, lon: 120.3826 }, { lat: 38.9140, lon: 121.6147 }, { lat: 35.1796, lon: 129.0756 }],
+            duration_zh: '7-10天', duration_en: '7-10 days', duration_ru: '7-10 дней',
+            distance: '3,200km', cost: '$1,200-1,800/20GP', carrier: '中远海运', frequency_zh: '每周4班', frequency_en: '4x/week', frequency_ru: '4 раз/нед',
+            color: '#43e97b'
+        },
+        {
+            id: 'route-004', name_zh: '北极航道（夏季）', name_en: 'Northern Sea Route (Summer)', name_ru: 'Северный морской путь',
+            type: 'sea',
+            origin: { city_zh: '大连', city_en: 'Dalian', city_ru: 'Далянь', lat: 38.9140, lon: 121.6147 },
+            destination: { city_zh: '圣彼得堡', city_en: 'St.Petersburg', city_ru: 'Санкт-Петербург', lat: 59.9343, lon: 30.3351 },
+            waypoints: [{ lat: 43.1155, lon: 131.8855 }, { lat: 59.5611, lon: 150.8087 }, { lat: 69.7000, lon: 170.2833 }, { lat: 68.9585, lon: 33.0827 }],
+            duration_zh: '25-30天', duration_en: '25-30 days', duration_ru: '25-30 дней',
+            distance: '12,000km', cost: '$3,500-4,500/20GP', carrier: '俄罗斯原子能公司', frequency_zh: '7-10月通航', frequency_en: 'Jul-Oct only', frequency_ru: 'Июль-Октябрь',
+            color: '#a8e6cf'
+        },
+        {
+            id: 'route-005', name_zh: '满洲里公路运输', name_en: 'Manzhouli Road Transport', name_ru: 'Автотранспорт Маньчжурия',
+            type: 'road',
+            origin: { city_zh: '满洲里', city_en: 'Manzhouli', city_ru: 'Маньчжурия', lat: 49.5978, lon: 117.3785 },
+            destination: { city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', lat: 55.7558, lon: 37.6173 },
+            waypoints: [{ lat: 51.9800, lon: 117.2800 }, { lat: 52.0340, lon: 113.4927 }, { lat: 52.2870, lon: 104.3050 }],
+            duration_zh: '12-15天', duration_en: '12-15 days', duration_ru: '12-15 дней',
+            distance: '8,500km', cost: '$5,000-6,500/20GP', carrier: '俄罗斯国际运输', frequency_zh: '每日发车', frequency_en: 'Daily', frequency_ru: 'Ежедневно',
+            color: '#ffd93d'
+        },
+        {
+            id: 'route-006', name_zh: '北京-莫斯科空运', name_en: 'Beijing-Moscow Air Freight', name_ru: 'Авиаперевозки Пекин-Москва',
+            type: 'air',
+            origin: { city_zh: '北京', city_en: 'Beijing', city_ru: 'Пекин', lat: 39.9042, lon: 116.4074 },
+            destination: { city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', lat: 55.7558, lon: 37.6173 },
+            waypoints: [{ lat: 55.0084, lon: 82.9357 }],
+            duration_zh: '1-2天', duration_en: '1-2 days', duration_ru: '1-2 дня',
+            distance: '6,800km', cost: '$8-12/kg', carrier: '国航 / 俄航', frequency_zh: '每日航班', frequency_en: 'Daily flights', frequency_ru: 'Ежедневные рейсы',
+            color: '#6c5ce7'
+        }
+    ];
+
+    const CHANNELS = [
+        { id: 'ch-001', name_zh: 'Ozon', name_en: 'Ozon', name_ru: 'Ozon', type: 'online', city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', storeCount: 15, annualSales: '2.5亿卢布', cooperationStart: '2020-01-15' },
+        { id: 'ch-002', name_zh: 'Wildberries', name_en: 'Wildberries', name_ru: 'Wildberries', type: 'online', city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', storeCount: 20, annualSales: '3.2亿卢布', cooperationStart: '2019-06-10' },
+        { id: 'ch-003', name_zh: 'Yandex Market', name_en: 'Yandex Market', name_ru: 'Яндекс Маркет', type: 'online', city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', storeCount: 12, annualSales: '1.8亿卢布', cooperationStart: '2021-03-20' },
+        { id: 'ch-004', name_zh: 'Lenta', name_en: 'Lenta', name_ru: 'Лента', type: 'offline', city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', storeCount: 8, annualSales: '1.5亿卢布', cooperationStart: '2018-09-05' },
+        { id: 'ch-005', name_zh: 'X5 Retail Group', name_en: 'X5 Retail Group', name_ru: 'X5 Retail Group', type: 'offline', city_zh: '莫斯科', city_en: 'Moscow', city_ru: 'Москва', storeCount: 25, annualSales: '4.2亿卢布', cooperationStart: '2017-11-12' },
+        { id: 'ch-006', name_zh: 'Magnit', name_en: 'Magnit', name_ru: 'Магнит', type: 'offline', city_zh: '圣彼得堡', city_en: 'St.Petersburg', city_ru: 'Санкт-Петербург', storeCount: 18, annualSales: '2.8亿卢布', cooperationStart: '2018-04-22' }
+    ];
+
+    // ========== 8. 搜索过滤引擎 ==========
+    const SearchEngine = {
+        query: '',
+        filter(data, fields) {
+            if (!this.query) return data;
+            const q = this.query.toLowerCase();
+            return data.filter(item =>
+                fields.some(f => {
+                    const val = item[f];
+                    return val && String(val).toLowerCase().includes(q);
+                })
+            );
+        }
+    };
+
+    // ========== 9. 地图引擎 ==========
+    let map;
+    let cityMarkers = [];
+    let routeLayers = [];
+    let isOfflineMode = false;
+
+    // 多源瓦片配置（带降级策略）- 使用完全免费且无需API密钥的服务
+    const TILE_PROVIDERS = [
+        {
+            name: 'OpenTopoMap',
+            url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+            attribution: '© OpenTopoMap © OpenStreetMap contributors',
+            maxZoom: 17,
+            subdomains: 'abc'
+        },
+        {
+            name: 'Wikimedia Maps',
+            url: 'https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}.png',
+            attribution: '© Wikimedia © OpenStreetMap contributors',
+            maxZoom: 18,
+            subdomains: 'abc'
+        },
+        {
+            name: 'OpenStreetMap DE',
+            url: 'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png',
+            attribution: '© OpenStreetMap Germany © OpenStreetMap contributors',
+            maxZoom: 18,
+            subdomains: 'abc'
+        }
+    ];
+
+    let currentTileLayer = null;
+    let tileErrorCount = 0;
+    let currentProviderIndex = 0;
+
+    function initMap() {
+        PerfMonitor.start('map-init');
+
+        map = L.map('map', {
+            center: [55.0, 70.0],
+            zoom: 3,
+            minZoom: 2,
+            maxZoom: 10,
+            zoomControl: false
+        });
+
+        // 使用CartoDB瓦片（更稳定的免费提供商）
+        switchTileProvider(0);
+
+        L.control.zoom({ position: 'topright' }).addTo(map);
+        renderCityMarkers();
+
+        PerfMonitor.end('map-init');
+        console.log('[MapEngine] ✓ 地图初始化完成，使用瓦片源:', TILE_PROVIDERS[0].name);
+    }
+
+    function switchTileProvider(index) {
+        if (index >= TILE_PROVIDERS.length) {
+            console.error('[MapEngine] 所有瓦片源均不可用');
+            Toast.error('地图加载失败，请检查网络连接');
+            return;
+        }
+
+        const provider = TILE_PROVIDERS[index];
+        currentProviderIndex = index;
+        tileErrorCount = 0;
+
+        // 移除旧图层
+        if (currentTileLayer) {
+            map.removeLayer(currentTileLayer);
+        }
+
+        // 添加新图层
+        currentTileLayer = L.tileLayer(provider.url, {
+            attribution: provider.attribution,
+            maxZoom: provider.maxZoom,
+            subdomains: provider.subdomains
+        });
+
+        currentTileLayer.on('tileerror', () => {
+            tileErrorCount++;
+            if (tileErrorCount > 10) {
+                console.warn('[MapEngine] 瓦片源失败，切换到备用源:', provider.name);
+                switchTileProvider(index + 1);
+            }
+        });
+
+        currentTileLayer.on('tileload', () => {
+            updateOnlineStatus(true);
+            tileErrorCount = 0;
+        });
+
+        currentTileLayer.addTo(map);
+        console.log('[MapEngine] 切换瓦片源:', provider.name);
+    }
+
+    function updateOnlineStatus(online) {
+        const dot = document.getElementById('status-dot');
+        const text = document.getElementById('status-text');
+        if (!dot || !text) return;
+        if (online && !isOfflineMode) {
+            dot.classList.remove('offline');
+            text.textContent = currentLang === 'zh-CN' ? '在线' : currentLang === 'ru' ? 'Онлайн' : 'Online';
+        } else if (!online && !isOfflineMode) {
+            dot.classList.add('offline');
+            text.textContent = currentLang === 'zh-CN' ? '离线' : currentLang === 'ru' ? 'Офлайн' : 'Offline';
+        }
+    }
+
+    function renderCityMarkers() {
+        cityMarkers.forEach(m => map.removeLayer(m));
+        cityMarkers = [];
+
+        CITIES.forEach(city => {
+            const radius = city.population > 5000000 ? 10 : city.population > 1000000 ? 8 : 6;
+            const marker = L.circleMarker([city.lat, city.lon], {
+                radius: radius,
+                fillColor: '#667eea',
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+
+            const cityName = city[`name_${currentLang}`] || city.name_en;
+            const regionName = city[`region_${currentLang}`] || city.region_en || city.region_zh;
+            const popLabel = currentLang === 'zh-CN' ? `${(city.population / 10000).toFixed(0)}万` :
+                             currentLang === 'ru' ? `${(city.population / 1000000).toFixed(1)} млн` :
+                             `${(city.population / 1000000).toFixed(1)}M`;
+
+            marker.bindPopup(`
+                <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">${cityName}</div>
+                <div style="font-size: 12px; color: #6c757d;">${t('population')}: ${popLabel}</div>
+                <div style="font-size: 12px; color: #6c757d;">${t('region')}: ${regionName}</div>
+            `);
+
+            marker.on('click', () => showCityDetail(city));
+            cityMarkers.push(marker);
+        });
+    }
+
+    function renderRoute(route) {
+        routeLayers.forEach(l => map.removeLayer(l));
+        routeLayers = [];
+
+        const points = [
+            [route.origin.lat, route.origin.lon],
+            ...route.waypoints.map(w => [w.lat, w.lon]),
+            [route.destination.lat, route.destination.lon]
+        ];
+
+        const polyline = L.polyline(points, {
+            color: route.color, weight: 3, opacity: 0.8, dashArray: '10, 5'
+        }).addTo(map);
+        routeLayers.push(polyline);
+
+        // 起点标记
+        const originMarker = L.circleMarker([route.origin.lat, route.origin.lon], {
+            radius: 10, fillColor: route.color, color: '#fff', weight: 2, fillOpacity: 1
+        }).addTo(map);
+        routeLayers.push(originMarker);
+
+        // 终点标记
+        const destMarker = L.circleMarker([route.destination.lat, route.destination.lon], {
+            radius: 10, fillColor: route.color, color: '#fff', weight: 2, fillOpacity: 1
+        }).addTo(map);
+        routeLayers.push(destMarker);
+
+        // 途经点标记
+        route.waypoints.forEach(w => {
+            const wp = L.circleMarker([w.lat, w.lon], {
+                radius: 5, fillColor: route.color, color: '#fff', weight: 1, fillOpacity: 0.6
+            }).addTo(map);
+            routeLayers.push(wp);
+        });
+
+        map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+    }
+
+    // ========== 10. UI渲染引擎 ==========
+    function renderCitiesList() {
+        const filtered = SearchEngine.filter(CITIES, ['name_zh', 'name_en', 'name_ru', 'region_zh', 'region_en']);
+        const container = document.getElementById('cities-list');
+        if (!container) return;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<div style="text-align:center; color:#868e96; padding:20px;">No results</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(city => {
+            const name = city[`name_${currentLang}`] || city.name_en;
+            const region = city[`region_${currentLang}`] || city.region_en || city.region_zh;
+            const pop = currentLang === 'zh-CN' ? `${(city.population / 10000).toFixed(0)}万` :
+                        `${(city.population / 1000000).toFixed(1)}M`;
+            return `
+                <div class="list-item" data-id="${city.id}" onclick="handleCityClick('${city.id}')">
+                    <div class="list-item-title">${name}</div>
+                    <div class="list-item-meta">${t('population')}: ${pop} · ${region}</div>
+                </div>`;
+        }).join('');
+    }
+
+    function renderLogisticsList() {
+        const filtered = SearchEngine.filter(LOGISTICS_ROUTES, ['name_zh', 'name_en', 'name_ru']);
+        const container = document.getElementById('logistics-list');
+        if (!container) return;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<div style="text-align:center; color:#868e96; padding:20px;">No results</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(route => {
+            const name = route[`name_${currentLang}`] || route.name_en;
+            const typeLabel = t(route.type);
+            const originName = route.origin[`city_${currentLang}`] || route.origin.city_en || route.origin.city_zh;
+            const destName = route.destination[`city_${currentLang}`] || route.destination.city_en || route.destination.city_zh;
+            const duration = route[`duration_${currentLang}`] || route.duration_en || route.duration_zh;
+            return `
+                <div class="list-item" data-id="${route.id}" onclick="handleRouteClick('${route.id}')">
+                    <div class="list-item-title"><span class="tag tag-${route.type}">${typeLabel}</span>${name}</div>
+                    <div class="list-item-meta">${originName} → ${destName} · ${duration}</div>
+                </div>`;
+        }).join('');
+    }
+
+    function renderChannelsList() {
+        const filtered = SearchEngine.filter(CHANNELS, ['name_zh', 'name_en', 'name_ru']);
+        const container = document.getElementById('channels-list');
+        if (!container) return;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<div style="text-align:center; color:#868e96; padding:20px;">No results</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(ch => {
+            const name = ch[`name_${currentLang}`] || ch.name_en;
+            const city = ch[`city_${currentLang}`] || ch.city_en || ch.city_zh;
+            const typeLabel = t(ch.type);
+            return `
+                <div class="list-item" data-id="${ch.id}" onclick="handleChannelClick('${ch.id}')">
+                    <div class="list-item-title"><span class="tag tag-${ch.type}">${typeLabel}</span>${name}</div>
+                    <div class="list-item-meta">${city} · ${t('storeCount')}: ${ch.storeCount}</div>
+                </div>`;
+        }).join('');
+    }
+
+    // ========== 11. 事件处理（带高亮） ==========
+    function clearActiveItems() {
+        document.querySelectorAll('.list-item.active').forEach(el => el.classList.remove('active'));
+    }
+
+    function handleCityClick(id) {
+        const city = CITIES.find(c => c.id === id);
+        if (!city) return;
+        clearActiveItems();
+        const el = document.querySelector(`#cities-list [data-id="${id}"]`);
+        if (el) el.classList.add('active');
+        showCityDetail(city);
+    }
+
+    function handleRouteClick(id) {
+        const route = LOGISTICS_ROUTES.find(r => r.id === id);
+        if (!route) return;
+        clearActiveItems();
+        const el = document.querySelector(`#logistics-list [data-id="${id}"]`);
+        if (el) el.classList.add('active');
+        showRouteDetail(route);
+    }
+
+    function handleChannelClick(id) {
+        const channel = CHANNELS.find(c => c.id === id);
+        if (!channel) return;
+        clearActiveItems();
+        const el = document.querySelector(`#channels-list [data-id="${id}"]`);
+        if (el) el.classList.add('active');
+        showChannelDetail(channel);
+    }
+
+    function showCityDetail(city) {
+        const name = city[`name_${currentLang}`] || city.name_en;
+        const region = city[`region_${currentLang}`] || city.region_en || city.region_zh;
+        const pop = currentLang === 'zh-CN' ? `${(city.population / 10000).toFixed(0)}万` :
+                    `${(city.population / 1000000).toFixed(1)}M`;
+        document.getElementById('detail-content').innerHTML = `
+            <div class="detail-section">
+                <div class="detail-section-title">${t('cityInfo')}</div>
+                <div class="info-row"><span class="info-label">${t('population')}</span><span class="info-value">${pop}</span></div>
+                <div class="info-row"><span class="info-label">${t('region')}</span><span class="info-value">${region}</span></div>
+                <div class="info-row"><span class="info-label">${t('coordinates')}</span><span class="info-value">${city.lat.toFixed(4)}, ${city.lon.toFixed(4)}</span></div>
+            </div>`;
+        map.flyTo([city.lat, city.lon], 6, { duration: 1.5 });
+    }
+
+    function showRouteDetail(route) {
+        const name = route[`name_${currentLang}`] || route.name_en;
+        const duration = route[`duration_${currentLang}`] || route.duration_en || route.duration_zh;
+        const frequency = route[`frequency_${currentLang}`] || route.frequency_en || route.frequency_zh;
+        document.getElementById('detail-content').innerHTML = `
+            <div class="detail-section">
+                <div class="detail-section-title">${t('logisticsDetail')}</div>
+                <div class="info-row"><span class="info-label">${t('type')}</span><span class="info-value">${t(route.type)}</span></div>
+                <div class="info-row"><span class="info-label">${t('duration')}</span><span class="info-value">${duration}</span></div>
+                <div class="info-row"><span class="info-label">${t('distance')}</span><span class="info-value">${route.distance}</span></div>
+                <div class="info-row"><span class="info-label">${t('cost')}</span><span class="info-value">${route.cost}</span></div>
+                <div class="info-row"><span class="info-label">${t('carrier')}</span><span class="info-value">${route.carrier}</span></div>
+                <div class="info-row"><span class="info-label">${t('frequency')}</span><span class="info-value">${frequency}</span></div>
+            </div>`;
+        renderRoute(route);
+    }
+
+    function showChannelDetail(channel) {
+        const name = channel[`name_${currentLang}`] || channel.name_en;
+        const city = channel[`city_${currentLang}`] || channel.city_en || channel.city_zh;
+        const typeLabel = t(channel.type);
+        document.getElementById('detail-content').innerHTML = `
+            <div class="detail-section">
+                <div class="detail-section-title">${t('channelDetail')}</div>
+                <div class="info-row"><span class="info-label">${t('type')}</span><span class="info-value">${typeLabel}</span></div>
+                <div class="info-row"><span class="info-label">${t('storeCount')}</span><span class="info-value">${channel.storeCount}</span></div>
+                <div class="info-row"><span class="info-label">${t('annualSales')}</span><span class="info-value">${channel.annualSales}</span></div>
+                <div class="info-row"><span class="info-label">${t('cooperationStart')}</span><span class="info-value">${channel.cooperationStart}</span></div>
+            </div>`;
+    }
+
+    // ========== 12. 语言切换 ==========
+    function updateLanguage() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            el.textContent = t(key);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            el.placeholder = t(key);
+        });
+        renderCitiesList();
+        renderLogisticsList();
+        renderChannelsList();
+        updateStats();
+    }
+
+    function updateStats() {
+        document.getElementById('stat-cities').textContent = CITIES.length;
+        document.getElementById('stat-routes').textContent = LOGISTICS_ROUTES.length;
+        document.getElementById('stat-channels').textContent = CHANNELS.length;
+        document.getElementById('stat-version').textContent = DATA_VERSION;
+        document.getElementById('stat-update').textContent = new Date(DATA_TIMESTAMP).toLocaleDateString();
+        document.getElementById('stat-cache').textContent = CacheManager.getStatus();
+        document.getElementById('badge-cities').textContent = CITIES.length;
+        document.getElementById('badge-logistics').textContent = LOGISTICS_ROUTES.length;
+        document.getElementById('badge-channels').textContent = CHANNELS.length;
+    }
+
+    // ========== 13. 系统启动 ==========
+    async function boot() {
+        PerfMonitor.start('total-boot');
+
+        // 1. 初始化错误边界
+        ErrorBoundary.init();
+        updateLoadingProgress('初始化错误监控...');
+
+        // 2. 数据验证
+        await delay(100);
+        updateLoadingProgress('验证数据完整性...');
+        PerfMonitor.start('data-validation');
+        const errors = DataValidator.validateAll(CITIES, LOGISTICS_ROUTES, CHANNELS);
+        PerfMonitor.end('data-validation');
+        if (errors.length > 0) {
+            Toast.warning(`${errors.length} data issues detected`);
+        }
+
+        // 3. 缓存加载/保存
+        await delay(100);
+        updateLoadingProgress('检查离线缓存...');
+        CacheManager.save(CITIES, LOGISTICS_ROUTES, CHANNELS);
+
+        // 4. 初始化地图
+        await delay(100);
+        updateLoadingProgress('加载地图引擎...');
+        initMap();
+
+        // 5. 渲染UI
+        await delay(100);
+        updateLoadingProgress('渲染用户界面...');
+        renderCitiesList();
+        renderLogisticsList();
+        renderChannelsList();
+        updateStats();
+        updateLanguage();
+
+        // 6. 绑定事件
+        bindEvents();
+
+        // 7. 完成启动
+        PerfMonitor.end('total-boot');
+        const report = PerfMonitor.report();
+        console.log('[Boot] ✓ 系统启动完成', report);
+
+        await delay(300);
+        document.getElementById('loading').classList.add('hidden');
+        Toast.success('系统就绪 · System Ready');
+    }
+
+    function updateLoadingProgress(text) {
+        const el = document.getElementById('loading-progress');
+        if (el) el.textContent = text;
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ========== 14. 事件绑定 ==========
+    function bindEvents() {
+        // 语言切换
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLang = btn.dataset.lang;
+                localStorage.setItem('lang', currentLang);
+                updateLanguage();
+                renderCityMarkers();
+                Toast.info(currentLang === 'zh-CN' ? '已切换到中文' : currentLang === 'ru' ? 'Переключено на русский' : 'Switched to English');
+            });
+        });
+
+        // Tab切换
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(`${btn.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+
+        // 搜索
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            SearchEngine.query = e.target.value.trim();
+            renderCitiesList();
+            renderLogisticsList();
+            renderChannelsList();
+        });
+
+        // 地图控件
+        document.getElementById('zoom-in').addEventListener('click', () => map.zoomIn());
+        document.getElementById('zoom-out').addEventListener('click', () => map.zoomOut());
+        document.getElementById('reset-view').addEventListener('click', () => {
+            map.flyTo([55.0, 70.0], 3, { duration: 1.5 });
+            routeLayers.forEach(l => map.removeLayer(l));
+            routeLayers = [];
+            clearActiveItems();
+        });
+
+        // 离线模式切换
+        document.getElementById('toggle-offline').addEventListener('click', () => {
+            isOfflineMode = !isOfflineMode;
+            const btn = document.getElementById('toggle-offline');
+            btn.style.background = isOfflineMode ? '#e7f0ff' : 'white';
+            if (isOfflineMode) {
+                Toast.info(currentLang === 'zh-CN' ? '已切换到离线模式' : 'Offline mode enabled');
+                updateOnlineStatus(false);
+            } else {
+                Toast.info(currentLang === 'zh-CN' ? '已恢复在线模式' : 'Online mode restored');
+                updateOnlineStatus(true);
+            }
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                routeLayers.forEach(l => map.removeLayer(l));
+                routeLayers = [];
+                clearActiveItems();
+                map.flyTo([55.0, 70.0], 3, { duration: 1 });
+            }
+            if (e.ctrlKey && e.key === 'f') {
+                e.preventDefault();
+                document.getElementById('search-input').focus();
+            }
+        });
+    }
+
+    // 启动系统
+    document.addEventListener('DOMContentLoaded', boot);
+    </script>
+</body>
+</html>

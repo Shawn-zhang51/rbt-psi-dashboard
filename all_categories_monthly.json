@@ -1,0 +1,968 @@
+{
+  "Fridges": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "mvideo_amt": 11454646.0,
+      "eldorado_amt": 7569967.0,
+      "mvm_amt": 19024613.0,
+      "midea_amt": 19024613.0,
+      "mvm_total_amt": 2442671931.999998,
+      "mvideo_qty": [
+        37.0,
+        125.0,
+        164.0,
+        118.0
+      ],
+      "eldorado_qty": [
+        30.0,
+        107.0,
+        98.0,
+        85.0
+      ],
+      "mvm_qty": 68675.99999999996,
+      "midea_qty": 764.0,
+      "asp_midea": 25416.50526317525,
+      "asp_mvm": 35535.56671397064,
+      "midea_share": 0.011124701496883925,
+      "stock": 2815.75,
+      "ihs": 0.051993993382015075
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "mvideo_amt": 11127804.0,
+      "eldorado_amt": 8590693.0,
+      "mvm_amt": 19718497.0,
+      "midea_amt": 19718497.0,
+      "mvm_total_amt": 3484108162.0,
+      "mvideo_qty": [
+        102.0,
+        133.0,
+        74.0,
+        129.0
+      ],
+      "eldorado_qty": [
+        97.0,
+        97.0,
+        70.0,
+        102.0
+      ],
+      "mvm_qty": 90494.00000000001,
+      "midea_qty": 804.0,
+      "asp_midea": 24235.590873768586,
+      "asp_mvm": 36137.32458645,
+      "midea_share": 0.008884566932614316,
+      "stock": 2544.75,
+      "ihs": 0.03763861089795078
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "mvideo_amt": 60610022.0,
+      "eldorado_amt": 48853467.0,
+      "mvm_amt": 109463489.0,
+      "midea_amt": 109463489.0,
+      "mvm_total_amt": 6664909155.999987,
+      "mvideo_qty": [
+        375.0,
+        495.0,
+        300.0,
+        242.0
+      ],
+      "eldorado_qty": [
+        348.0,
+        348.0,
+        277.0,
+        188.0
+      ],
+      "mvm_qty": 145141.99999999997,
+      "midea_qty": 2573.0,
+      "asp_midea": 40989.172345302984,
+      "asp_mvm": 45579.01678838015,
+      "midea_share": 0.01772746689448954,
+      "stock": 2234.0,
+      "ihs": 0.06752956263192053
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "mvideo_amt": 15524295.0,
+      "eldorado_amt": 13242021.0,
+      "mvm_amt": 28766316.0,
+      "midea_amt": 28766316.0,
+      "mvm_total_amt": 1836575679.9999993,
+      "mvideo_qty": [
+        178.0,
+        137.0,
+        145.0,
+        263.0
+      ],
+      "eldorado_qty": [
+        165.0,
+        87.0,
+        124.0,
+        246.0
+      ],
+      "mvm_qty": 47039.000000000015,
+      "midea_qty": 1345.0,
+      "asp_midea": 22931.82734183834,
+      "asp_mvm": 39012.618196103234,
+      "midea_share": 0.02859329492548735,
+      "stock": 2513.0,
+      "ihs": 0.049184108879676905
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "mvideo_amt": 13017810.0,
+      "eldorado_amt": 11794498.0,
+      "mvm_amt": 24812308.0,
+      "midea_amt": 24812308.0,
+      "mvm_total_amt": 1695143189.0000005,
+      "mvideo_qty": [
+        284.0,
+        135.0,
+        152.0,
+        155.0
+      ],
+      "eldorado_qty": [
+        226.0,
+        158.0,
+        158.0,
+        137.0
+      ],
+      "mvm_qty": 42540.99999999999,
+      "midea_qty": 1405.0,
+      "asp_midea": 18373.334750206257,
+      "asp_mvm": 40023.89757721267,
+      "midea_share": 0.033026962224677374,
+      "stock": 2626.0,
+      "ihs": 0.11130371167385726
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "mvideo_amt": 32346470.0,
+      "eldorado_amt": 34649345.0,
+      "mvm_amt": 66995815.0,
+      "midea_amt": 66995815.0,
+      "mvm_total_amt": 2691313713.819997,
+      "mvideo_qty": [
+        117.0,
+        169.0,
+        163.0,
+        99.0
+      ],
+      "eldorado_qty": [
+        133.0,
+        147.0,
+        162.0,
+        151.0
+      ],
+      "mvm_qty": 66348.0,
+      "midea_qty": 1523.0,
+      "asp_midea": 43904.350248547846,
+      "asp_mvm": 40838.968172167624,
+      "midea_share": 0.022954723578706215,
+      "stock": 3342.2,
+      "ihs": 0.125400428270021
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "mvideo_amt": 30832058.0,
+      "eldorado_amt": 24779254.0,
+      "mvm_amt": 55611312.0,
+      "midea_amt": 55611312.0,
+      "mvm_total_amt": 2964588557.8000007,
+      "mvideo_qty": [
+        165.0,
+        139.0,
+        160.0,
+        118.0
+      ],
+      "eldorado_qty": [
+        217.0,
+        149.0,
+        124.0,
+        138.0
+      ],
+      "mvm_qty": 76625.0,
+      "midea_qty": 1365.0,
+      "asp_midea": 41106.49871128686,
+      "asp_mvm": 38793.77016964747,
+      "midea_share": 0.017814029363784664,
+      "stock": 4118.0,
+      "ihs": 0.135110733445783
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "mvideo_amt": 70258898.0,
+      "eldorado_amt": 67851768.0,
+      "mvm_amt": 138110666.0,
+      "midea_amt": 138110666.0,
+      "mvm_total_amt": 3486624552.7199993,
+      "mvideo_qty": [
+        245.0,
+        374.0,
+        472.0,
+        362.0
+      ],
+      "eldorado_qty": [
+        292.0,
+        424.0,
+        534.0,
+        393.0
+      ],
+      "mvm_qty": 86705.99999999997,
+      "midea_qty": 3112.0,
+      "asp_midea": 44861.21673296708,
+      "asp_mvm": 40243.43011264946,
+      "midea_share": 0.035891403132424525,
+      "stock": 3674.25,
+      "ihs": 0.1198433316615995
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "mvideo_amt": 45762349.0,
+      "eldorado_amt": 41143696.0,
+      "mvm_amt": 86906045.0,
+      "midea_amt": 86906045.0,
+      "mvm_total_amt": 3147305788.8799987,
+      "mvideo_qty": [
+        312.0,
+        237.0,
+        215.0,
+        179.0
+      ],
+      "eldorado_qty": [
+        241.0,
+        231.0,
+        235.0,
+        174.0
+      ],
+      "mvm_qty": 76167.0,
+      "midea_qty": 1670.0,
+      "asp_midea": 52339.583661417106,
+      "asp_mvm": 41341.385541490614,
+      "midea_share": 0.021925505796473538,
+      "stock": 3651.75,
+      "ihs": 0.14219663011391975
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "mvideo_amt": 40317802.2,
+      "eldorado_amt": 34521182.0,
+      "mvm_amt": 74838984.2,
+      "midea_amt": 74838984.2,
+      "mvm_total_amt": 2655073363.6000004,
+      "mvideo_qty": [
+        226.0,
+        277.0,
+        212.0,
+        187.0
+      ],
+      "eldorado_qty": [
+        173.0,
+        238.0,
+        166.0,
+        163.0
+      ],
+      "mvm_qty": 64422.000000000015,
+      "midea_qty": 1557.0,
+      "asp_midea": 48549.63743986803,
+      "asp_mvm": 41232.96053082893,
+      "midea_share": 0.024168762224084935,
+      "stock": 4058.75,
+      "ihs": 0.14967252637433698
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "mvideo_amt": 38176380.0,
+      "eldorado_amt": 31280520.0,
+      "mvm_amt": 69456900.0,
+      "midea_amt": 69456900.0,
+      "mvm_total_amt": 2754830613.08,
+      "mvideo_qty": [
+        150.0,
+        175.0,
+        105.0,
+        159.0
+      ],
+      "eldorado_qty": [
+        164.0,
+        128.0,
+        111.0,
+        133.0
+      ],
+      "mvm_qty": 65007.99999999998,
+      "midea_qty": 1222.0,
+      "asp_midea": 57050.6502015239,
+      "asp_mvm": 42314.42765726301,
+      "midea_share": 0.01879768643859218,
+      "stock": 3524.0,
+      "ihs": 0.14356400806471425
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "mvideo_amt": 51294582.0,
+      "eldorado_amt": 35514997.0,
+      "mvm_amt": 86809579.0,
+      "midea_amt": 86809579.0,
+      "mvm_total_amt": 3247061662.999997,
+      "mvideo_qty": [
+        234.0,
+        221.0,
+        118.0,
+        183.0
+      ],
+      "eldorado_qty": [
+        177.0,
+        177.0,
+        107.0,
+        125.0
+      ],
+      "mvm_qty": 77024.99999999997,
+      "midea_qty": 1704.0,
+      "asp_midea": 51419.02373821696,
+      "asp_mvm": 42081.863869624656,
+      "midea_share": 0.022122687439143144,
+      "stock": 2898.2,
+      "ihs": 0.14980576993606848
+    }
+  ],
+  "SBS": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "mvideo_amt": 6742647.0,
+      "eldorado_amt": 4121921.0,
+      "mvm_amt": 10864568.0,
+      "midea_amt": 10864568.0,
+      "mvm_total_amt": 367444825.0,
+      "mvideo_qty": [
+        1.0,
+        40.0,
+        55.0,
+        26.0
+      ],
+      "eldorado_qty": [
+        9.0,
+        24.0,
+        23.0,
+        15.0
+      ],
+      "mvm_qty": 4609.000000000004,
+      "midea_qty": 193.0,
+      "asp_midea": 61374.64671767511,
+      "asp_mvm": 79751.709602771,
+      "midea_share": 0.04187459318724232
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "mvideo_amt": 5854078.0,
+      "eldorado_amt": 2794961.0,
+      "mvm_amt": 8649039.0,
+      "midea_amt": 8649039.0,
+      "mvm_total_amt": 550511822.9999992,
+      "mvideo_qty": [
+        24.0,
+        23.0,
+        9.0,
+        39.0
+      ],
+      "eldorado_qty": [
+        15.0,
+        2.0,
+        5.0,
+        19.0
+      ],
+      "mvm_qty": 6071.999999999994,
+      "midea_qty": 136.0,
+      "asp_midea": 63013.3247429582,
+      "asp_mvm": 85938.17021361939,
+      "midea_share": 0.022397891963109377
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "mvideo_amt": 44175645.0,
+      "eldorado_amt": 34892600.0,
+      "mvm_amt": 79068245.0,
+      "midea_amt": 79068245.0,
+      "mvm_total_amt": 1182136578.0000005,
+      "mvideo_qty": [
+        187.0,
+        257.0,
+        91.0,
+        45.0
+      ],
+      "eldorado_qty": [
+        131.0,
+        195.0,
+        79.0,
+        49.0
+      ],
+      "mvm_qty": 11707.999999999995,
+      "midea_qty": 1034.0,
+      "asp_midea": 78377.2983499108,
+      "asp_mvm": 100905.12130692744,
+      "midea_share": 0.0883156815852409
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "mvideo_amt": 7615043.0,
+      "eldorado_amt": 5704795.0,
+      "mvm_amt": 13319838.0,
+      "midea_amt": 13319838.0,
+      "mvm_total_amt": 239608007.99999988,
+      "mvideo_qty": [
+        27.0,
+        20.0,
+        21.0,
+        22.0
+      ],
+      "eldorado_qty": [
+        28.0,
+        12.0,
+        17.0,
+        6.0
+      ],
+      "mvm_qty": 2406.999999999999,
+      "midea_qty": 153.0,
+      "asp_midea": 86926.54383223684,
+      "asp_mvm": 99228.31953173329,
+      "midea_share": 0.06356460324054843
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "mvideo_amt": 7428459.0,
+      "eldorado_amt": 5402434.0,
+      "mvm_amt": 12830893.0,
+      "midea_amt": 12830893.0,
+      "mvm_total_amt": 248529823.0,
+      "mvideo_qty": [
+        24.0,
+        16.0,
+        20.0,
+        32.0
+      ],
+      "eldorado_qty": [
+        11.0,
+        21.0,
+        7.0,
+        28.0
+      ],
+      "mvm_qty": 2853.0,
+      "midea_qty": 159.0,
+      "asp_midea": 82684.68733197483,
+      "asp_mvm": 87920.48658241144,
+      "midea_share": 0.05573080967402734
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "mvideo_amt": 27315446.0,
+      "eldorado_amt": 28257691.0,
+      "mvm_amt": 55573137.0,
+      "midea_amt": 55573137.0,
+      "mvm_total_amt": 478584821.81999993,
+      "mvideo_qty": [
+        59.0,
+        115.0,
+        109.0,
+        46.0
+      ],
+      "eldorado_qty": [
+        54.0,
+        86.0,
+        95.0,
+        89.0
+      ],
+      "mvm_qty": 5870.000000000007,
+      "midea_qty": 851.0,
+      "asp_midea": 65458.572209843725,
+      "asp_mvm": 81611.92881665457,
+      "midea_share": 0.14497444633730816
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "mvideo_amt": 25073240.0,
+      "eldorado_amt": 15544624.0,
+      "mvm_amt": 40617864.0,
+      "midea_amt": 40617864.0,
+      "mvm_total_amt": 427887039.9999998,
+      "mvideo_qty": [
+        81.0,
+        73.0,
+        106.0,
+        44.0
+      ],
+      "eldorado_qty": [
+        117.0,
+        56.0,
+        55.0,
+        21.0
+      ],
+      "mvm_qty": 5187.000000000005,
+      "midea_qty": 580.0,
+      "asp_midea": 71765.45896386502,
+      "asp_mvm": 82464.76637766081,
+      "midea_share": 0.11181800655484857
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "mvideo_amt": 60062129.0,
+      "eldorado_amt": 54619767.0,
+      "mvm_amt": 114681896.0,
+      "midea_amt": 114681896.0,
+      "mvm_total_amt": 476318021.00000036,
+      "mvideo_qty": [
+        129.0,
+        200.0,
+        294.0,
+        231.0
+      ],
+      "eldorado_qty": [
+        96.0,
+        219.0,
+        295.0,
+        210.0
+      ],
+      "mvm_qty": 5870.000000000003,
+      "midea_qty": 1814.0,
+      "asp_midea": 63461.69740984679,
+      "asp_mvm": 81477.24030362541,
+      "midea_share": 0.3090289608177171
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "mvideo_amt": 40587013.0,
+      "eldorado_amt": 35384393.0,
+      "mvm_amt": 75971406.0,
+      "midea_amt": 75971406.0,
+      "mvm_total_amt": 451396295.0,
+      "mvideo_qty": [
+        209.0,
+        137.0,
+        151.0,
+        136.0
+      ],
+      "eldorado_qty": [
+        156.0,
+        146.0,
+        144.0,
+        128.0
+      ],
+      "mvm_qty": 5513.999999999999,
+      "midea_qty": 1098.0,
+      "asp_midea": 69222.76099752783,
+      "asp_mvm": 82083.37177278647,
+      "midea_share": 0.19912948857453758
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "mvideo_amt": 33422342.2,
+      "eldorado_amt": 27555415.0,
+      "mvm_amt": 60977757.2,
+      "midea_amt": 60977757.2,
+      "mvm_total_amt": 367185929.2000004,
+      "mvideo_qty": [
+        159.0,
+        134.0,
+        120.0,
+        119.0
+      ],
+      "eldorado_qty": [
+        97.0,
+        121.0,
+        82.0,
+        98.0
+      ],
+      "mvm_qty": 4783.000000000003,
+      "midea_qty": 826.0,
+      "asp_midea": 74169.83648104788,
+      "asp_mvm": 76820.58860058301,
+      "midea_share": 0.17269496132134635
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "mvideo_amt": 32922779.0,
+      "eldorado_amt": 27270214.0,
+      "mvm_amt": 60192993.0,
+      "midea_amt": 60192993.0,
+      "mvm_total_amt": 453224934.9999998,
+      "mvideo_qty": [
+        77.0,
+        110.0,
+        77.0,
+        112.0
+      ],
+      "eldorado_qty": [
+        75.0,
+        94.0,
+        80.0,
+        94.0
+      ],
+      "mvm_qty": 5550.000000000002,
+      "midea_qty": 856.0,
+      "asp_midea": 70827.16163636034,
+      "asp_mvm": 81924.31229651788,
+      "midea_share": 0.15423423423423419
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "mvideo_amt": 27247090.0,
+      "eldorado_amt": 23836249.0,
+      "mvm_amt": 51083339.0,
+      "midea_amt": 51083339.0,
+      "mvm_total_amt": 515283486.0000002,
+      "mvideo_qty": [
+        164.0,
+        144.0,
+        65.0,
+        65.0
+      ],
+      "eldorado_qty": [
+        125.0,
+        134.0,
+        68.0,
+        59.0
+      ],
+      "mvm_qty": 6265.000000000006,
+      "midea_qty": 724.0,
+      "asp_midea": 71597.34696900034,
+      "asp_mvm": 82404.0227614501,
+      "midea_share": 0.11556264964086181
+    }
+  ],
+  "BMF": [
+    {
+      "month": "M1",
+      "month_num": 1,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M2",
+      "month_num": 2,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M3",
+      "month_num": 3,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M4",
+      "month_num": 4,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M5",
+      "month_num": 5,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M6",
+      "month_num": 6,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M7",
+      "month_num": 7,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M8",
+      "month_num": 8,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M9",
+      "month_num": 9,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M10",
+      "month_num": 10,
+      "mvideo_amt": 0,
+      "eldorado_amt": 0,
+      "mvm_amt": 0,
+      "midea_amt": 0.0,
+      "mvm_total_amt": 0,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mvm_qty": 0,
+      "midea_qty": 0.0,
+      "asp_midea": 0.0,
+      "asp_mvm": 0.0,
+      "midea_share": 0
+    },
+    {
+      "month": "M11",
+      "month_num": 11,
+      "mvideo_amt": 1825450.0,
+      "eldorado_amt": 1474096.0,
+      "mvm_amt": 3299546.0,
+      "midea_amt": 3299546.0,
+      "mvm_total_amt": 1114542499.9999993,
+      "mvideo_qty": [
+        0,
+        0,
+        0,
+        12.0
+      ],
+      "eldorado_qty": [
+        0,
+        0,
+        0,
+        11.0
+      ],
+      "mvm_qty": 26439.000000000022,
+      "midea_qty": 68.0,
+      "asp_midea": 24283.45845410628,
+      "asp_mvm": 21074.209597486202,
+      "midea_share": 0.00257195809221226
+    },
+    {
+      "month": "M12",
+      "month_num": 12,
+      "mvideo_amt": 20547260.0,
+      "eldorado_amt": 8767039.0,
+      "mvm_amt": 29314299.0,
+      "midea_amt": 29314299.0,
+      "mvm_total_amt": 2464166243.9999995,
+      "mvideo_qty": [
+        26.0,
+        54.0,
+        36.0,
+        86.0
+      ],
+      "eldorado_qty": [
+        19.0,
+        22.0,
+        19.0,
+        42.0
+      ],
+      "mvm_qty": 60167.999999999985,
+      "midea_qty": 618.0,
+      "asp_midea": 48371.85479508737,
+      "asp_mvm": 40922.40850659177,
+      "midea_share": 0.01027124052652573
+    }
+  ]
+}

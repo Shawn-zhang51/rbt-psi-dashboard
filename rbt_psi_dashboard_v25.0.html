@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>RBT PSI Analysis Dashboard v18.0</title>
+<title>RBT PSI Analysis Dashboard v25.0</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -295,7 +295,7 @@ tbody tr:hover { background: #f9fafb; }
 
 <div class="header">
   <div class="header-top">
-    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span> <span class="ver-badge">v14.0</span></h1>
+    <h1>RBT PSI Analysis Dashboard <span class="fy-badge">FY2026</span> <span class="ver-badge">v25.0</span></h1>
     <div class="header-info">
       <div>Data cut at <span id="dataCutWeek">--</span> · Aggregates calculated</div>
       <div class="fx-config">
@@ -444,12 +444,12 @@ tbody tr:hover { background: #f9fafb; }
       <span>Data Update History</span>
     </div>
     <div class="version-history-list" id="versionHistoryList">
-      <div style="color: #9ca3af; font-size: 12px;">No update records</div>
+      <div style="color: #9ca3af; font-size: 12px;" id="noUpdateRecords">No update records</div>
     </div>
   </div>
 
-  <div class="update-time">
-    Data Updated: <span id="updateTime">--</span> · Data Rows: <span id="dataRows">--</span> · Current Filter: <span id="filteredCount">--</span>
+  <div class="update-time" id="updateTimeSection">
+    <span id="updateTimeLabel">Data Updated:</span> <span id="updateTime">--</span> · <span id="dataRowsLabel">Data Rows:</span> <span id="dataRows">--</span> · <span id="currentFilterLabel">Current Filter:</span> <span id="filteredCount">--</span>
   </div>
 
   <div class="kpi-row">
@@ -478,10 +478,14 @@ tbody tr:hover { background: #f9fafb; }
 
   <div class="chart-container">
     <div class="chart-title">
-      Monthly Sell-out: Fact & ASP
+      <span id="chartTitleText">Monthly Sell-out: Fact & ASP</span>
       <span id="monthFilterBadge" style="display:none;background:#3b82f6;color:white;padding:2px 8px;border-radius:4px;font-size:12px;margin-left:8px;">
         Filtered: <span id="monthFilterValue"></span>Month
         <span onclick="clearMonthFilter()" style="cursor:pointer;margin-left:4px;font-weight:bold;">×</span>
+      </span>
+      <span style="float:right;">
+        <button id="chartMonthlyBtn" onclick="switchChartMode('monthly')" style="padding:4px 12px;border:1px solid #3b82f6;background:#3b82f6;color:white;border-radius:4px;cursor:pointer;font-size:12px;">Monthly</button>
+        <button id="chartWeeklyBtn" onclick="switchChartMode('weekly')" style="padding:4px 12px;border:1px solid #3b82f6;background:white;color:#3b82f6;border-radius:4px;cursor:pointer;font-size:12px;margin-left:4px;">Weekly</button>
       </span>
     </div>
     <div class="chart-hint">Bar Chart = Sell-out Fact; Line = ASP (Right Axis) · Click bar to filter month</div>
@@ -491,8 +495,8 @@ tbody tr:hover { background: #f9fafb; }
   <!-- ASP × Sales × WOI 3D Analysis Panel -->
   <div class="analysis-panel" id="analysisPanel" style="display:none;">
     <div class="analysis-header">
-      <div class="analysis-title">📊 ASP × Sales × WOI 3D Analysis</div>
-      <div class="analysis-subtitle">Integrated pricing strategy diagnosis</div>
+      <div class="analysis-title" id="analysisTitleEl">📊 ASP × Sales × WOI 3D Analysis</div>
+      <div class="analysis-subtitle" id="analysisSubtitleEl">Integrated pricing strategy diagnosis</div>
       <div class="analysis-toggle">
         <button class="toggle-btn active" id="monthlyToggle" onclick="switchAnalysisMode('monthly')">Monthly</button>
         <button class="toggle-btn" id="weeklyToggle" onclick="switchAnalysisMode('weekly')">Weekly</button>
@@ -610,6 +614,7 @@ let currentMetric = 'qty';
 let currentCurrency = 'RUB';
 let currentIndicator = 'Midea_Sellout_Qty'; // Bug #7 fix: Set reasonable default value
 let tableViewMode = 'monthly'; // 'monthly' or 'weekly'
+let chartViewMode = 'monthly'; // 'monthly' or 'weekly' for chart
 let selectedMonth = null;
 let chart = null;
 let FX_RATE = 90;
@@ -991,7 +996,7 @@ function switchLanguage(lang) {
   }
   
   // Header
-  document.querySelector('.header h1').innerHTML = t['dashboard_title'] + ' <span class="fy-badge">FY2026</span> <span class="ver-badge">v15.0</span>';
+  document.querySelector('.header h1').innerHTML = t['dashboard_title'] + ' <span class="fy-badge">FY2026</span> <span class="ver-badge">v25.0</span>';
   document.querySelector('.header-info > div:first-child').innerHTML = t['data_cut_at'] + ' <span id="dataCutWeek">--</span> · ' + t['aggregates_calculated'];
   setText('fxRateInput', ''); // keep as is
   document.querySelector('.fx-config label').textContent = t['exchange_rate'];
@@ -1071,6 +1076,11 @@ function switchLanguage(lang) {
   var noRecords = document.querySelector('.version-history-list');
   if (noRecords && noRecords.children.length === 0) noRecords.innerHTML = '<div style="color: #9ca3af; font-size: 12px;">' + t['no_update_records'] + '</div>';
   
+  // Update time section - fix i18n for hardcoded labels
+  setText('updateTimeLabel', t['data_updated']);
+  setText('dataRowsLabel', t['data_rows']);
+  setText('currentFilterLabel', t['current_filter']);
+  
   // KPI labels
   var kpiLabels = document.querySelectorAll('.kpi-label');
   if (kpiLabels.length >= 4) {
@@ -1081,14 +1091,18 @@ function switchLanguage(lang) {
   }
   
   // Chart
-  var chartTitleEl = document.querySelector('.chart-title');
+  var chartTitleEl = document.getElementById('chartTitleText');
   if (chartTitleEl) {
-    var badge = document.getElementById('monthFilterBadge');
-    var badgeHTML = badge ? badge.outerHTML : '';
-    chartTitleEl.innerHTML = t['chart_title'] + ' ' + badgeHTML;
+    chartTitleEl.textContent = t['chart_title'];
   }
   var chartHint = document.querySelector('.chart-hint');
   if (chartHint) chartHint.textContent = t['chart_hint'];
+  
+  // Chart view mode buttons
+  var chartMonthlyBtn = document.getElementById('chartMonthlyBtn');
+  var chartWeeklyBtn = document.getElementById('chartWeeklyBtn');
+  if (chartMonthlyBtn) chartMonthlyBtn.textContent = t['monthly'];
+  if (chartWeeklyBtn) chartWeeklyBtn.textContent = t['weekly'];
   
   // Analysis Panel
   setText('analysisTitleEl', t['analysis_title']);
@@ -1260,35 +1274,28 @@ function normalizeData(rawData) {
 
 // ============ INITIALIZATION ============
 window.addEventListener('DOMContentLoaded', function() {
-  // Load data - prioritize SAMPLE_DATA (built-in data)
+  // Clear all localStorage data to prevent stale data issues
+  localStorage.removeItem('rbt_psi_data');
+  localStorage.removeItem('rbt_psi_version');
+  localStorage.removeItem('rbt_psi_filters');
+  localStorage.removeItem('rbt_psi_fx_rate');
+  localStorage.removeItem('rbt_psi_update_time');
+  localStorage.removeItem('rbt_psi_version_history');
+  
+  // Load data - ALWAYS use built-in SAMPLE_DATA
   currentData = normalizeData(SAMPLE_DATA);
   
-  // If localStorage has data, ask user whether to use it
-  var stored = localStorage.getItem('rbt_psi_data');
-  if (stored) {
-    try { 
-      var storedData = JSON.parse(stored);
-      if (storedData.length > 0) {
-        // Check if it is compressed format
-        if (storedData[0] && storedData[0].y !== undefined) {
-          // Compressed format, need to decompress
-          currentData = decompressData(storedData);
-        } else {
-          // Old format, normalize directly
-          currentData = normalizeData(storedData);
-        }
-      }
-    }
-    catch (e) { 
-      console.error('localStorage data parsing failed, using built-in data', e);
-      currentData = normalizeData(SAMPLE_DATA);
-    }
-  }
-
   initFilters();
-  restoreFilters();
-  updateDashboard();
-  updateVersionDisplay(); // Display version number on initialization
+  
+  // Force reset all filters to "all"
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
+  
+  // Initialize version display
+  // updateVersionDisplay(); // DISABLED: Use hardcoded version v24.0 instead of localStorage
   
   // Display data source
   console.log('Data loaded:', currentData.length, 'records');
@@ -1344,6 +1351,9 @@ window.addEventListener('DOMContentLoaded', function() {
   
   // Load version history
   loadVersionHistory();
+  
+  // CRITICAL: Update dashboard to display data
+  updateDashboard();
 });
 
 // ============ FX RATE UPDATE ============
@@ -1375,6 +1385,13 @@ function initFilters() {
   populateSelect('filterCategory', categories);
   populateSelect('filterBrand', brands);
   populateSelect('filterWeek', weeks);
+
+  // 强制重置所有筛选器为 'all'
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
 
   // Meta
   document.getElementById('metaModels').textContent = categories.length;
@@ -1420,8 +1437,8 @@ function resetData() {
     updateDashboard();
     
     // Version number auto-increment
-    incrementVersion();
-    updateVersionDisplay();
+    // incrementVersion();  // DISABLED: Use hardcoded version v24.0
+    // updateVersionDisplay();  // DISABLED: Use hardcoded version v24.0
     
     alert('✓ Data has been reset!');
   }
@@ -1469,34 +1486,13 @@ function saveFilters() {
 }
 
 function restoreFilters() {
-  var saved = localStorage.getItem('rbt_psi_filters');
-  if (!saved) return;
-  try {
-    var s = JSON.parse(saved);
-    if (s.bu) document.getElementById('filterBU').value = s.bu;
-    if (s.category) document.getElementById('filterCategory').value = s.category;
-    if (s.brand) document.getElementById('filterBrand').value = s.brand;
-    if (s.week) document.getElementById('filterWeek').value = s.week;
-    if (s.model) document.getElementById('filterModel').value = s.model;
-    if (s.indicator) { // Bug #5 fix: Restore indicator state
-      currentIndicator = s.indicator;
-      document.getElementById('filterIndicator').value = s.indicator;
-    }
-    if (s.metric) {
-      currentMetric = s.metric;
-      var btns = document.querySelectorAll('[data-metric]');
-      for (var i = 0; i < btns.length; i++) {
-        btns[i].classList.toggle('active', btns[i].getAttribute('data-metric') === currentMetric);
-      }
-    }
-    if (s.currency) {
-      currentCurrency = s.currency;
-      var cbtns = document.querySelectorAll('[data-currency]');
-      for (var i = 0; i < cbtns.length; i++) {
-        cbtns[i].classList.toggle('active', cbtns[i].getAttribute('data-currency') === currentCurrency);
-      }
-    }
-  } catch (e) { console.error('restoreFilters error:', e); }
+  // DISABLED: Restore filters from localStorage (causes mismatch with current data)
+  // Force reset all filters to "all"
+  document.getElementById('filterBU').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterBrand').value = 'all';
+  document.getElementById('filterWeek').value = 'all';
+  document.getElementById('filterModel').value = '';
 }
 
 // ============ CORE FILTER LOGIC ============
@@ -1566,13 +1562,16 @@ document.addEventListener('click', function(e) {
 });
 
 function getFilteredData() {
-  var buVal = document.getElementById('filterBU').value;
-  var catVal = document.getElementById('filterCategory').value;
-  var brandVal = document.getElementById('filterBrand').value;
-  var weekVal = document.getElementById('filterWeek').value;
-  var modelSearch = document.getElementById('filterModel').value.trim();
+  var buVal = document.getElementById('filterBU') ? document.getElementById('filterBU').value : 'all';
+  var catVal = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'all';
+  var brandVal = document.getElementById('filterBrand') ? document.getElementById('filterBrand').value : 'all';
+  var weekVal = document.getElementById('filterWeek') ? document.getElementById('filterWeek').value : 'all';
+  var modelSearch = (document.getElementById('filterModel') && document.getElementById('filterModel').value) ? document.getElementById('filterModel').value.trim() : '';
 
   var result = currentData;
+
+  // 调试：输出筛选器值
+  console.log('getFilteredData: buVal =', buVal, 'catVal =', catVal, 'brandVal =', brandVal, 'weekVal =', weekVal, 'modelSearch =', modelSearch);
 
   // BU filter
   if (buVal !== 'all') {
@@ -1599,7 +1598,7 @@ function getFilteredData() {
 
   // Model search (multi-keyword) - Bug #2 fix: Fix regular expression
   if (modelSearch) {
-    var keywords = modelSearch.split(/[,\s]+/).filter(function(k) { return k.length > 0; });
+    var keywords = modelSearch.split(/[,\\s]+/).filter(function(k) { return k.length > 0; });
     if (keywords.length > 0) {
       result = result.filter(function(d) {
         var lower = d.Model.toLowerCase();
@@ -1616,6 +1615,8 @@ function getFilteredData() {
     result = result.filter(function(d) { return d.Month === selectedMonth; });
   }
 
+  console.log('getFilteredData: result.length =', result.length);
+
   return result;
 }
 
@@ -1628,7 +1629,7 @@ function clearMonthFilter() {
 function updateDashboard() {
   var filtered = getFilteredData();
 
-  // Update filtered count display
+  // Update filtered count display - 立即更新，确保状态栏显示正确
   document.getElementById('filteredCount').textContent = filtered.length + ' / ' + currentData.length + ' records';
 
   // Update month filter badge
@@ -1639,6 +1640,9 @@ function updateDashboard() {
   } else {
     badge.style.display = 'none';
   }
+
+  // 调试：输出过滤结果
+  console.log('updateDashboard: filtered.length =', filtered.length, 'currentData.length =', currentData.length);
 
   if (filtered.length === 0) {
     showEmptyState();
@@ -1730,8 +1734,12 @@ function updateDashboard() {
   // Aggregate by month - Bug #3 fix: Pass Indicator Type
   var monthly = aggregateByMonth(filtered, qtyField, amountField);
   
-  // Update chart with multi-indicator support
-  updateChart(monthly, qtyField, selectedIndicators);
+  // Update chart with multi-indicator support - support monthly/weekly mode
+  var chartData = monthly;
+  if (chartViewMode === 'weekly') {
+    chartData = aggregateByWeek(filtered, qtyField, amountField);
+  }
+  updateChart(chartData, qtyField, selectedIndicators);
   updateTable(monthly, qtyField, amountField);
   
   // ASP × Sales × WOI 3D Analysis - support both monthly and weekly modes
@@ -1928,9 +1936,14 @@ function updateChart(monthlyData, qtyField, selectedIndicators) {
     'API': '#84cc16'
   };
   
-  // Extract months
+  // Extract months/weeks - check if data has week property (weekly mode) or month property (monthly mode)
+  var isWeeklyMode = monthlyData.length > 0 && monthlyData[0].week !== undefined;
   for (var i = 0; i < monthlyData.length; i++) {
-    months.push(monthlyData[i].month);
+    if (isWeeklyMode) {
+      months.push(monthlyData[i].week);
+    } else {
+      months.push(monthlyData[i].month);
+    }
   }
   
   // Build series for each selected indicator
@@ -1953,7 +1966,20 @@ function updateChart(monthlyData, qtyField, selectedIndicators) {
       type: 'bar',
       data: data,
       itemStyle: { color: indicatorColors[indicator] || '#3b82f6' },
-      emphasis: { itemStyle: { color: indicatorColors[indicator] || '#2563eb' } }
+      emphasis: { itemStyle: { color: indicatorColors[indicator] || '#2563eb' } },
+      label: {
+        show: true,
+        position: 'top',
+        formatter: function(params) {
+          var val = params.value;
+          if (val === 0) return '';
+          if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
+          if (val >= 1000) return (val / 1000).toFixed(1) + 'K';
+          return val.toFixed(0);
+        },
+        fontSize: 10,
+        color: indicatorColors[indicator] || '#3b82f6'
+      }
     });
   }
   
@@ -1970,7 +1996,18 @@ function updateChart(monthlyData, qtyField, selectedIndicators) {
       yAxisIndex: 1,
       data: asp,
       itemStyle: { color: '#ef4444' },
-      lineStyle: { width: 2 }
+      lineStyle: { width: 2 },
+      label: {
+        show: true,
+        position: 'top',
+        formatter: function(params) {
+          var val = params.value;
+          if (val === 0) return '';
+          return val.toFixed(0);
+        },
+        fontSize: 10,
+        color: '#ef4444'
+      }
     });
   }
 
@@ -2048,7 +2085,13 @@ function updateChart(monthlyData, qtyField, selectedIndicators) {
       type: 'scroll'
     },
     grid: { left: '3%', right: '4%', bottom: '10%', top: '15%', containLabel: true },
-    xAxis: { type: 'category', data: months, axisLabel: { formatter: '{value}月' } },
+    xAxis: { 
+      type: 'category', 
+      data: months, 
+      axisLabel: { 
+        formatter: isWeeklyMode ? '{value}' : '{value}月'
+      } 
+    },
     yAxis: [
       { 
         type: 'value', 
@@ -2085,6 +2128,26 @@ function switchTableView(mode) {
     btnWeekly.style.color = 'white';
     btnMonthly.style.background = '';
     btnMonthly.style.color = '';
+  }
+  
+  updateDashboard();
+}
+
+function switchChartMode(mode) {
+  chartViewMode = mode;
+  var btnMonthly = document.getElementById('chartMonthlyBtn');
+  var btnWeekly = document.getElementById('chartWeeklyBtn');
+  
+  if (mode === 'monthly') {
+    btnMonthly.style.background = '#3b82f6';
+    btnMonthly.style.color = 'white';
+    btnWeekly.style.background = 'white';
+    btnWeekly.style.color = '#3b82f6';
+  } else {
+    btnWeekly.style.background = '#3b82f6';
+    btnWeekly.style.color = 'white';
+    btnMonthly.style.background = 'white';
+    btnMonthly.style.color = '#3b82f6';
   }
   
   updateDashboard();
@@ -2545,108 +2608,125 @@ function smartParseExcel(ws) {
     return standardData;
   }
   
-  // Complex format detection (RBT-style reports)
+  // RBT row-based format detection
   var range = XLSX.utils.decode_range(ws['!ref']);
-  var headerRow = -1;
-  var columnMap = {};
+  var result = [];
   
-  // Find header row by looking for key indicators
-  for (var r = range.s.r; r <= Math.min(range.e.r, 20); r++) {
-    var rowKeywords = 0;
-    for (var c = range.s.c; c <= range.e.c; c++) {
-      var cell = ws[XLSX.utils.encode_cell({r: r, c: c})];
-      if (cell && cell.v) {
-        var val = String(cell.v).toUpperCase();
-        if (val.indexOf('SELL-OUT') >= 0 || val.indexOf('STOCK') >= 0 || 
-            val.indexOf('WOI') >= 0 || val.indexOf('WEEK') >= 0) {
-          rowKeywords++;
-        }
-      }
-    }
-    if (rowKeywords >= 3) {
-      headerRow = r;
-      break;
-    }
-  }
-  
-  if (headerRow === -1) {
-    return []; // Cannot detect format
-  }
-  
-  // Map columns
-  for (var c = range.s.c; c <= range.e.c; c++) {
-    var cell = ws[XLSX.utils.encode_cell({r: headerRow, c: c})];
-    if (cell && cell.v) {
-      var val = String(cell.v).toUpperCase();
-      
-      // Check sub-header (next row)
-      var subCell = ws[XLSX.utils.encode_cell({r: headerRow + 1, c: c})];
-      var subVal = subCell && subCell.v ? String(subCell.v).toUpperCase() : '';
-      
-      if (val.indexOf('CATEGORY') >= 0 || val.indexOf('PRODUCT') >= 0) {
-        columnMap.Model = c;
-      } else if (val.indexOf('SELL-OUT') >= 0 && subVal.indexOf('PCS') >= 0) {
-        columnMap['Sell-out Fact Qty'] = c;
-      } else if (val.indexOf('STOCK') >= 0 && subVal.indexOf('PCS') >= 0) {
-        columnMap['Closing Stock Qty'] = c;
-      } else if (val.indexOf('WOI') >= 0) {
-        columnMap.WOI = c;
+  // Step 1: Extract week columns from header (row 0 or 1)
+  var weekColumns = {}; // {colIndex: weekName}
+  for (var c = 0; c <= range.e.c; c++) {
+    var headerCell = ws[XLSX.utils.encode_cell({r: 0, c: c})];
+    if (headerCell && headerCell.v) {
+      var headerVal = String(headerCell.v);
+      var weekMatch = headerVal.match(/W(\d+)/);
+      if (weekMatch) {
+        weekColumns[c] = 'W' + weekMatch[1];
       }
     }
   }
   
-  // Extract week from header area
-  var week = 'W50';
-  for (var r = Math.max(0, headerRow - 3); r <= headerRow; r++) {
-    for (var c = range.s.c; c <= Math.min(range.e.c, 10); c++) {
-      var cell = ws[XLSX.utils.encode_cell({r: r, c: c})];
-      if (cell && cell.v) {
-        var match = String(cell.v).match(/W(\d+)/);
-        if (match) {
-          week = 'W' + match[1];
+  if (Object.keys(weekColumns).length === 0) {
+    console.error('No week columns found');
+    return [];
+  }
+  
+  // Step 2: Parse each data row (row 2 onwards)
+  for (var r = 2; r <= range.e.r; r++) {
+    // Get row label (column 0)
+    var labelCell = ws[XLSX.utils.encode_cell({r: r, c: 0})];
+    if (!labelCell || !labelCell.v) continue;
+    
+    var label = String(labelCell.v).trim();
+    if (!label) continue;
+    
+    // Parse label: "REF Midea, pcs" or "REF RBT Total, RUB"
+    var labelMatch = label.match(/^(\S+)\s+(Midea|RBT Total|IHS),\s*(pcs|RUB)/i);
+    if (!labelMatch) continue;
+    
+    var category = labelMatch[1]; // REF, WM, etc.
+    var source = labelMatch[2].toLowerCase(); // midea, rbt total, ihs
+    var unit = labelMatch[3].toLowerCase(); // pcs, rub
+    
+    // Determine indicator name
+    var indicatorName = '';
+    if (source === 'midea') {
+      indicatorName = unit === 'pcs' ? 'Midea_Sellout_Qty' : 'Midea_Sellout_Amount';
+    } else if (source === 'rbt total') {
+      indicatorName = unit === 'pcs' ? 'RBT_Total_Qty' : 'RBT_Total_Amount';
+    } else if (source === 'ihs') {
+      indicatorName = unit === 'pcs' ? 'IHS_Market_Qty' : 'IHS_Market_Amount';
+    }
+    
+    // Step 3: Extract values for each week
+    for (var col in weekColumns) {
+      var week = weekColumns[col];
+      var valueCell = ws[XLSX.utils.encode_cell({r: r, c: parseInt(col)})];
+      var value = valueCell && valueCell.v ? parseFloat(valueCell.v) : 0;
+      
+      if (isNaN(value)) continue;
+      
+      // Determine month from week number
+      var weekNum = parseInt(week.substring(1));
+      var month = weekNum <= 13 ? 1 : weekNum <= 26 ? 4 : weekNum <= 39 ? 7 : 10;
+      
+      // Check if we already have a row for this week+category
+      var existingRow = null;
+      for (var i = 0; i < result.length; i++) {
+        if (result[i].Week === week && result[i]['BU Category'] === 'MDA' && 
+            result[i].Brand === 'MIDEA' && result[i].Model === category) {
+          existingRow = result[i];
           break;
         }
       }
+      
+      if (existingRow) {
+        // Add to existing row
+        existingRow[indicatorName] = value;
+      } else {
+        // Create new row
+        var newRow = {
+          Year: 2026,
+          Month: month,
+          Week: week,
+          'BU Category': 'MDA',
+          Brand: 'MIDEA',
+          Model: category,
+          Midea_Sellout_Qty: 0,
+          Midea_Sellout_Amount: 0,
+          RBT_Total_Qty: 0,
+          RBT_Total_Amount: 0,
+          IHS_Market_Qty: 0,
+          IHS_Market_Amount: 0,
+          Midea_Stock: 0,
+          Display: 0,
+          WOI: 0,
+          API: 0
+        };
+        newRow[indicatorName] = value;
+        result.push(newRow);
+      }
     }
   }
   
-  // Determine month from week
-  var weekNum = parseInt(week.substring(1));
-  var month = weekNum <= 13 ? 1 : weekNum <= 26 ? 4 : weekNum <= 39 ? 7 : 10;
-  
-  // Parse data rows
-  var result = [];
-  var invalidModels = ['TOTAL', 'MDA', 'SDA', 'W' + weekNum];
-  
-  for (var r = headerRow + 2; r <= range.e.r; r++) {
-    var modelCell = ws[XLSX.utils.encode_cell({r: r, c: columnMap.Model || 2})];
-    if (!modelCell || !modelCell.v) continue;
+  // Step 4: Calculate derived fields
+  for (var i = 0; i < result.length; i++) {
+    var row = result[i];
     
-    var model = String(modelCell.v).trim();
-    if (!model || invalidModels.indexOf(model.toUpperCase()) >= 0) continue;
+    // Calculate ASP
+    if (row.Midea_Sellout_Qty > 0 && row.Midea_Sellout_Amount > 0) {
+      row.Midea_ASP = row.Midea_Sellout_Amount / row.Midea_Sellout_Qty;
+    }
+    if (row.RBT_Total_Qty > 0 && row.RBT_Total_Amount > 0) {
+      row.RBT_ASP = row.RBT_Total_Amount / row.RBT_Total_Qty;
+    }
     
-    var sellout = ws[XLSX.utils.encode_cell({r: r, c: columnMap['Sell-out Fact Qty'] || 3})];
-    var stock = ws[XLSX.utils.encode_cell({r: r, c: columnMap['Closing Stock Qty'] || 6})];
-    
-    var selloutVal = sellout && sellout.v ? parseFloat(sellout.v) : 0;
-    var stockVal = stock && stock.v ? parseFloat(stock.v) : 0;
-    
-    if (isNaN(selloutVal)) continue;
-    
-    result.push({
-      Year: 2026,
-      Month: month,
-      Week: week,
-      'BU Category': 'MDA',
-      Brand: 'MIDEA',
-      Model: model,
-      'Sell-out Fact Qty': selloutVal,
-      'Sell-out Amount (RUB)': 0,
-      'Sell-out Plan Qty': 0,
-      'Closing Stock Qty': isNaN(stockVal) ? 0 : stockVal
-    });
+    // Calculate API (Average Price Index)
+    if (row.Midea_ASP && row.RBT_ASP && row.RBT_ASP > 0) {
+      row.API = (row.Midea_ASP / row.RBT_ASP) * 100;
+    }
   }
   
+  console.log('Parsed ' + result.length + ' rows from RBT Excel');
   return result;
 }
 
@@ -2786,8 +2866,8 @@ function confirmUpload() {
   localStorage.setItem('rbt_psi_update_time', new Date().toLocaleString('zh-CN'));
   
   // Version number auto-increment
-  incrementVersion();
-  updateVersionDisplay();
+  // incrementVersion();  // DISABLED: Use hardcoded version v24.0
+  // updateVersionDisplay();  // DISABLED: Use hardcoded version v24.0
   
   // Save version history
   saveVersionHistory(weeksToAdd, weeksToUpdate);
